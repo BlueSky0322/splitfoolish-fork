@@ -1,0 +1,8 @@
+/* Own expenses, and hiding or showing them: over the items, and in the spending */
+.line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--sf-text-muted);
+}

@@ -71,15 +71,16 @@ function BalanceCard({ onSettle }: { onSettle: () => void }) {
 
 /** The Settle up tab: where you stand, then who pays whom and how */
 function SettleTab({ panel }: { panel: SplitPageParts['panel'] }) {
-  const { me, totals, currency } = useSplitPage();
+  const { me, totals, own, currency } = useSplitPage();
   const mine = me ? totals.balances.get(me.id) : null;
+  const left = own.hiddenCents(me?.id);
   return (
     <div className={classes.settle}>
       <BalanceHero size={32} />
       {mine && totals.hasItems && (
         <p className="sf-muted text-[13px]">
-          You paid {formatAmount(mine.paidCents, currency)}, your share{' '}
-          {formatAmount(mine.shareCents, currency)}
+          You paid {formatAmount(mine.paidCents - left, currency)}, your share{' '}
+          {formatAmount(mine.shareCents - left, currency)}
         </p>
       )}
       {panel}
@@ -388,6 +389,9 @@ const MobileSplitLayout = ({
                 )}
                 {meta == null && status === 'loading' && <ToolbarSkeleton />}
                 {parts.filterChip}
+                {parts.ownExpenses && (
+                  <div className={classes.ownExpenses}>{parts.ownExpenses}</div>
+                )}
                 {parts.found}
                 <ErrorBoundary fallback={<div>Something went wrong showing the items.</div>}>
                   {parts.list}

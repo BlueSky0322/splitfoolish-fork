@@ -414,6 +414,7 @@ const DesktopSplitLayout = ({
           )}
 
           {onItems && parts.search.open && parts.filterChip}
+          {onItems && parts.ownExpenses}
           {onItems && parts.found}
           {onItems && (
             <ErrorBoundary fallback={<div>Something went wrong showing the items.</div>}>
