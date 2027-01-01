@@ -7,9 +7,12 @@ import {
   Check,
   Copy,
   QrCode,
+  ToggleLeft,
+  ToggleRight,
   ShareNetwork,
 } from '@phosphor-icons/react';
 import { useRef, useState } from 'react';
+import type { Transfer } from '@shared/settle';
 import type { Person } from '@shared/types';
 import { formatMoney } from '../../../utils/money';
 import { isQr, methodName } from '../../../utils/payment-labels';
@@ -18,7 +21,7 @@ import BalanceBars from './BalanceBars';
 import Spending from './Spending';
 import TransferRow from './TransferRow';
 import { PaymentRow } from '../payments/PaymentRow';
-import { coverDebt } from '../payments/cover-debt';
+import { coverDebts, coveredBy, stopCovering } from '../payments/cover-debt';
 import { deletePayment } from '../payments/delete-payment';
 import { useRoomBelow } from '../../../hooks/useRoomBelow';
 import { navigate, splitAddress } from '../../../hooks/useRoute';
@@ -215,6 +218,68 @@ const BalancePanel = ({ variant = 'panel' }: { variant?: 'panel' | 'sheet' }) =>
     />
   );
 
+  const rowSize = isSheet ? 'lg' : 'md';
+  // What you pay comes first
+  const isYours = (t: Transfer) => me != null && t.fromId === me.id;
+  const yourTransfers = totals.transfers.filter(isYours);
+  const otherTransfers = totals.transfers.filter((t) => !isYours(t));
+  const covering = me ? coveredBy(payments, me) : [];
+  const transferRow = (t: Transfer) => {
+    const from = byId.get(t.fromId)!;
+    const to = byId.get(t.toId)!;
+    const yours = isYours(t);
+    return (
+      <TransferRow
+        key={`${t.fromId}-${t.toId}`}
+        from={from}
+        to={to}
+        amountCents={t.amountCents}
+        currency={currency}
+        size={rowSize}
+        fromMe={yours}
+        payLine={
+          yours ? (
+            <PayLine
+              methods={methodsFor(to)}
+              to={to}
+              member={memberFor(to)}
+              amountCents={t.amountCents}
+              currency={currency}
+            />
+          ) : undefined
+        }
+        actions={
+          <>
+            {/* What someone owes another, which you can take on */}
+            {me != null && !yours && t.toId !== me.id && (
+              <UnstyledButton
+                className={classes.transferAction}
+                aria-pressed={false}
+                onClick={() => coverDebts(actions, totals.transfers, from, me, currency)}
+              >
+                <ToggleLeft size={20} />
+                <span>Pay for {from.name}</span>
+              </UnstyledButton>
+            )}
+            <UnstyledButton
+              className={classes.transferAction}
+              data-main
+              onClick={() =>
+                openDialog({
+                  kind: 'payment',
+                  prefill: { fromId: t.fromId, toId: t.toId, amountCents: t.amountCents },
+                })
+              }
+            >
+              <Check size={14} />
+              <span>Mark as paid</span>
+            </UnstyledButton>
+          </>
+        }
+      />
+    );
+  };
+
   if (loading) {
     return (
       <div className={variant === 'panel' ? classes.panel : classes.sheetPanel}>
@@ -290,61 +355,34 @@ const BalancePanel = ({ variant = 'panel' }: { variant?: 'panel' | 'sheet' }) =>
           </div>
         ) : (
           <div className="flex flex-col gap-2">
-            {totals.transfers.map((t) => {
-              const to = byId.get(t.toId)!;
-              const from = byId.get(t.fromId)!;
-              const yours = me != null && t.fromId === me.id;
-              // What someone owes another, which you can take on
-              const canCover = me != null && !yours && t.toId !== me.id;
-              return (
-                <div
-                  key={`${t.fromId}-${t.toId}`}
-                  className="flex flex-col gap-2"
-                >
-                  <TransferRow
-                    from={from}
-                    to={to}
-                    amountCents={t.amountCents}
-                    currency={currency}
-                    size={isSheet ? 'lg' : 'md'}
-                    fromMe={yours}
-                    payLine={
-                      yours ? (
-                        <PayLine
-                          methods={methodsFor(to)}
-                          to={to}
-                          member={memberFor(to)}
-                          amountCents={t.amountCents}
-                          currency={currency}
-                        />
-                      ) : canCover ? (
-                        <button
-                          type="button"
-                          className={page.linkButton}
-                          onClick={() => coverDebt(actions, from, me, t.amountCents, currency)}
-                        >
-                          Pay for {from.name}
-                        </button>
-                      ) : undefined
-                    }
-                    action={
-                      <UnstyledButton
-                        className={classes.payChip}
-                        onClick={() =>
-                          openDialog({
-                            kind: 'payment',
-                            prefill: { fromId: t.fromId, toId: t.toId, amountCents: t.amountCents },
-                          })
-                        }
-                      >
-                        <Check size={13} />
-                        Mark as paid
-                      </UnstyledButton>
-                    }
-                  />
-                </div>
-              );
-            })}
+            {yourTransfers.map(transferRow)}
+            {/* What you took on is part of what you pay, so it's right under it */}
+            {me &&
+              covering.map(({ person, amountCents }) => (
+                <TransferRow
+                  key={person.id}
+                  from={person}
+                  to={me}
+                  amountCents={amountCents}
+                  currency={currency}
+                  size={rowSize}
+                  covered
+                  actions={
+                    <UnstyledButton
+                      className={classes.transferAction}
+                      aria-pressed
+                      onClick={() => stopCovering(actions, payments, person, me)}
+                    >
+                      <ToggleRight
+                        size={20}
+                        weight="fill"
+                      />
+                      <span>Paying for {person.name}</span>
+                    </UnstyledButton>
+                  }
+                />
+              ))}
+            {otherTransfers.map(transferRow)}
           </div>
         )}
       </section>

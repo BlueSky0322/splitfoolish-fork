@@ -258,8 +258,9 @@ turns the bill into totals, balances and transfers with
 [shared/settle.ts](../shared/settle.ts), each balance paid less share, plus payments
 made less received. Payments themselves are part of the bill (see Editing a split):
 [components/split/payments/](../web/src/components/split/payments/PaymentsPage.tsx)
-records, lists, edits and deletes them through the split's actions. Pay for someone, on a
-transfer between two others, takes on what they owe
+records, lists, edits and deletes them through the split's actions. Pay for someone, a
+toggle on a transfer between two others, takes on all they owe, and gives it
+back when turned off
 ([cover-debt.ts](../web/src/components/split/payments/cover-debt.ts)): a payment from them
 to you marked `covered`, which settling counts like any other and every screen and export
 words as covered, never as paid. Converted items keep their original amount and
