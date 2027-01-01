@@ -144,6 +144,15 @@ it current.
   inputs (Back puts it away first, and leaving an input works its sum out) and
   [utils/keypad.ts](../web/src/utils/keypad.ts) says what each key does. Convert uses the
   same keypad on phones, over the bottom of its page.
+- The item list ([ItemViews](../web/src/components/split/items/ItemViews.tsx)): a group's
+  heading stays at the top while its items scroll past, under the phone's header and tabs
+  (`--sf-stuck`, measured by the phone layout), and pressing it folds the group into one
+  card; which are folded is kept per split on the device
+  ([useCollapsedGroups](../web/src/components/split/items/useCollapsedGroups.ts)). Search
+  ([useItemSearch](../web/src/components/split/items/useItemSearch.ts), matching in
+  [split/search-items.ts](../web/src/split/search-items.ts)) works on the split as loaded,
+  so offline too, and looks inside folded groups. Picking several items only ever picks
+  ones on show: folding a group or searching lets go of those it hides.
 - Notes: web addresses open as links, shown short ("example.com/menu",
   [LinkedText](../web/src/components/ui/LinkedText.tsx)), and a Google Maps link reads as
   the place it names, with a pin (`MapsLinkName` and `MapsLinkLabel`,

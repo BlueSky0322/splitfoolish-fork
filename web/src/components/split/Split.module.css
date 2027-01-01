@@ -258,6 +258,17 @@
   margin: 0 14px;
 }
 
+/* What a search found */
+.found {
+  margin: 0;
+  font-size: 13px;
+  color: var(--sf-text-muted);
+}
+
+.mobile .found {
+  padding: 0 20px;
+}
+
 /* ---------- Banners and empty states ---------- */
 
 .banner {

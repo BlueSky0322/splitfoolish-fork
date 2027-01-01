@@ -1,4 +1,4 @@
-import { FALLBACK_CURRENCY } from '../../utils/money';
+import { FALLBACK_CURRENCY, formatMoney } from '../../utils/money';
 import { ActionIcon, Button, SegmentedControl } from '@mantine/core';
 import { LockSimple, Rows, Table, UsersThree, X } from '@phosphor-icons/react';
 import { useCallback, useMemo, useState } from 'react';
@@ -9,6 +9,7 @@ import { useItemSelection, useSelectionKeys } from './items/useItemSelection';
 import { navigate } from '../../hooks/useRoute';
 import { computeTotals, findMe } from '../../split/derive';
 import { groupItems } from '../../split/grouping';
+import { searchItems } from '../../split/search-items';
 import type { SplitItem } from '../../split/state';
 import { useSplitState } from '../../split/SplitStateContext';
 import { SplitActionsContext, useSplit } from '../../split/useSplit';
@@ -21,6 +22,8 @@ import BalancePanel from './balances/BalancePanel';
 import DesktopSplitLayout from './layout/DesktopSplitLayout';
 import { MoveDateDialog } from './items/ItemSelection';
 import { ItemCards, ItemTable } from './items/ItemViews';
+import { useItemSearch } from './items/useItemSearch';
+import { useCollapsedGroups } from './items/useCollapsedGroups';
 import MobileSplitLayout from './layout/MobileSplitLayout';
 import PaymentsPage from './payments/PaymentsPage';
 import { AvatarVersionsContext, PersonName } from './PersonAvatar';
@@ -123,11 +126,19 @@ const SplitScreen = ({
           i.payer.id === filterPerson.id || i.participants.some((p) => p.id === filterPerson.id),
       )
     : state.items;
-  const groups = groupItems(shownItems, prefs.groupBy, prefs.sortKey, prefs.sortDir);
+  const search = useItemSearch();
+  const foundItems = search.active ? searchItems(shownItems, search.text) : shownItems;
+  const groups = groupItems(foundItems, prefs.groupBy, prefs.sortKey, prefs.sortDir);
   const grouped = prefs.groupBy !== 'none';
+  const collapsing = useCollapsedGroups(splitId, prefs.groupBy);
+  // A search shows all it finds, folded days' items too
+  const canCollapse = grouped && !search.active;
+  const isCollapsed = (key: string) => canCollapse && collapsing.isCollapsed(key);
 
-  // Several items picked at once, in the order they're shown (for shift-click ranges)
-  const selection = useItemSelection(groups.flatMap((g) => g.items.map((i) => i.id)));
+  // Several items picked at once, in the order they're shown (for shift-click ranges);
+  // only ones in view, so nothing out of sight is deleted or moved
+  const visibleIds = groups.flatMap((g) => (isCollapsed(g.key) ? [] : g.items.map((i) => i.id)));
+  const selection = useItemSelection(visibleIds);
   const [moving, setMoving] = useState(false);
 
   const deleteItems = makeDeleteItems({
@@ -178,7 +189,7 @@ const SplitScreen = ({
     clear: selection.clear,
     bar: {
       count: selection.count,
-      total: state.items.length,
+      total: visibleIds.length,
       onSelectAll: selection.selectAll,
       onClear: selection.clear,
       onMove: () => setMoving(true),
@@ -257,7 +268,10 @@ const SplitScreen = ({
     photoCounts,
     selection: selection.row,
     onAddToDay: (day: number) => setDialog({ kind: 'add', day }),
+    isCollapsed,
+    onCollapse: canCollapse ? (key: string, on: boolean) => collapsing.fold([key], on) : undefined,
   };
+  const allCollapsed = groups.every((g) => isCollapsed(g.key));
   const list = loading ? (
     <ItemsSkeleton mobile={!isDesktop} />
   ) : noPeople ? (
@@ -278,6 +292,20 @@ const SplitScreen = ({
       </div>
       {isDesktop && <Button onClick={() => setDialog({ kind: 'add' })}>Add item</Button>}
     </div>
+  ) : search.active && foundItems.length === 0 ? (
+    <div className={classes.empty}>
+      <div className={classes.emptyTitle}>No items match</div>
+      <div className={classes.emptyBody}>
+        Nothing in this split has &ldquo;{search.text.trim()}&rdquo; in its name, notes, category,
+        payer or amount.
+      </div>
+      <Button
+        variant="default"
+        onClick={search.close}
+      >
+        Show all items
+      </Button>
+    </div>
   ) : prefs.view === 'table' ? (
     <ItemTable
       {...itemViewProps}
@@ -297,6 +325,31 @@ const SplitScreen = ({
     panel,
     viewToggle,
     filterChip,
+    search,
+    found: search.active && foundItems.length > 0 && (
+      <p
+        className={classes.found}
+        role="status"
+      >
+        {plural(foundItems.length, 'item')},{' '}
+        {formatMoney(
+          groups.reduce((sum, g) => sum + g.subtotalCents, 0),
+          currency,
+        )}
+      </p>
+    ),
+    collapseAll:
+      canCollapse && groups.length > 1
+        ? {
+            label: allCollapsed ? 'Expand all' : 'Collapse all',
+            collapsed: allCollapsed,
+            run: () =>
+              collapsing.fold(
+                groups.map((g) => g.key),
+                !allCollapsed,
+              ),
+          }
+        : null,
     dialogs: (
       <SplitDialogs
         dialog={dialog}

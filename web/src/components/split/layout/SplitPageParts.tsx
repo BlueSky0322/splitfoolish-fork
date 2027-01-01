@@ -17,6 +17,7 @@ import { otherCurrencyCount } from '../../../split/derive';
 import { useSplitState } from '../../../split/SplitStateContext';
 import { navigate, splitAddress } from '../../../hooks/useRoute';
 import { plural } from '../../../utils/text';
+import type { ItemSearchState } from '../items/useItemSearch';
 import type { SelectionBarProps } from '../items/ItemSelection';
 import Skeleton from '../../ui/Skeleton';
 import PersonAvatar from '../PersonAvatar';
@@ -37,6 +38,12 @@ export interface SplitPageParts {
   viewToggle: ReactNode;
   /** Showing one person's items, and a way back to all */
   filterChip: ReactNode;
+  /** Looking for some of the items, in the toolbar */
+  search: ItemSearchState;
+  /** How many a search found, and what they come to */
+  found: ReactNode;
+  /** Folds every group into its card, or opens them all; null when there's nothing to */
+  collapseAll: { label: string; collapsed: boolean; run: () => void } | null;
   dialogs: ReactNode;
 }
 

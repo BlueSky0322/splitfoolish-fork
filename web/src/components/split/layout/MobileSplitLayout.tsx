@@ -1,6 +1,8 @@
 import { ActionIcon, Button, UnstyledButton } from '@mantine/core';
 import {
+  ArrowsInLineVertical,
   ArrowsLeftRight,
+  ArrowsOutLineVertical,
   CaretLeft,
   CaretRight,
   DotsThreeVertical,
@@ -8,7 +10,14 @@ import {
   SortDescending,
   StackSimple,
 } from '@phosphor-icons/react';
-import { type CSSProperties, type TouchEvent, useEffect, useRef, useState } from 'react';
+import {
+  type CSSProperties,
+  type TouchEvent,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import { useBackDismiss } from '../../../hooks/useBackDismiss';
 import { useIsMobile } from '../../../hooks/useBreakpoints';
 import { navigate } from '../../../hooks/useRoute';
@@ -23,6 +32,7 @@ import Skeleton from '../../ui/Skeleton';
 import { ToolbarSkeleton } from './SplitSkeletons';
 import Fab from '../../ui/Fab';
 import { BalanceHero } from '../balances/BalancePanel';
+import { SearchButton, SearchField } from '../items/ItemSearch';
 import { MobileSelectionBar } from '../items/ItemSelection';
 import { GROUP_ORDER, useItemViewPrefs } from '../items/useItemViewPrefs';
 import PhotosTab from '../photos/PhotosTab';
@@ -119,6 +129,20 @@ const MobileSplitLayout = ({
     return () => setTabsHidden(false);
   }, [picking]);
 
+  // How much of the top of the screen the header and tabs keep, so the day being scrolled
+  // through can stay right under them (--sf-stuck in ItemViews.module.css)
+  const root = useRef<HTMLDivElement>(null);
+  const top = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = top.current;
+    if (el == null) return;
+    const measure = () => root.current?.style.setProperty('--sf-stuck', `${el.offsetHeight}px`);
+    measure();
+    const resized = new ResizeObserver(measure);
+    resized.observe(el);
+    return () => resized.disconnect();
+  }, []);
+
   const goTo = (next: SplitTab) => {
     const to = TABS.findIndex((x) => x.key === next);
     if (to === at) return;
@@ -165,10 +189,14 @@ const MobileSplitLayout = ({
 
   return (
     <>
-      <div className={`${page.mobile} ${classes.page}`}>
+      <div
+        ref={root}
+        className={`${page.mobile} ${classes.page}`}
+      >
         {selection.active && <MobileSelectionBar {...selection.bar} />}
         {selection.moveDialog}
         <div
+          ref={top}
           className={classes.sticky}
           // Picking: the bar above takes the header's place
           data-selecting={picking || undefined}
@@ -315,34 +343,55 @@ const MobileSplitLayout = ({
               <>
                 {!noPeople && state.items.length > 0 && (
                   <div className={page.toolbar}>
-                    <PillMenu
-                      title="Group by"
-                      label={`Group items: ${GROUP_LABELS[prefs.groupBy]}`}
-                      icon={<StackSimple size={14} />}
-                      options={GROUP_ORDER.map((g) => ({ key: g, label: GROUP_LABELS[g] }))}
-                      value={prefs.groupBy}
-                      onChange={(g) => void setPref({ groupBy: g as GroupBy })}
-                    />
-                    <PillMenu
-                      title="Sort by"
-                      label={`Sort items: ${shownSort.label}`}
-                      icon={<SortDescending size={14} />}
-                      options={MOBILE_SORTS.map((o) => ({
-                        key: `${o.key} ${o.dir}`,
-                        label: o.label,
-                      }))}
-                      value={`${shownSort.key} ${shownSort.dir}`}
-                      onChange={(key) => {
-                        const o = MOBILE_SORTS.find((s) => `${s.key} ${s.dir}` === key)!;
-                        void setPref({ sortKey: o.key, sortDir: o.dir });
-                      }}
-                    />
-                    <span className={page.toolbarSpacer} />
+                    {parts.search.open ? (
+                      <SearchField search={parts.search} />
+                    ) : (
+                      <>
+                        <PillMenu
+                          title="Group by"
+                          label={`Group items: ${GROUP_LABELS[prefs.groupBy]}`}
+                          icon={<StackSimple size={14} />}
+                          options={GROUP_ORDER.map((g) => ({ key: g, label: GROUP_LABELS[g] }))}
+                          value={prefs.groupBy}
+                          onChange={(g) => void setPref({ groupBy: g as GroupBy })}
+                          action={
+                            parts.collapseAll && {
+                              ...parts.collapseAll,
+                              icon: parts.collapseAll.collapsed ? (
+                                <ArrowsOutLineVertical size={14} />
+                              ) : (
+                                <ArrowsInLineVertical size={14} />
+                              ),
+                            }
+                          }
+                        />
+                        <PillMenu
+                          title="Sort by"
+                          label={`Sort items: ${shownSort.label}`}
+                          icon={<SortDescending size={14} />}
+                          options={MOBILE_SORTS.map((o) => ({
+                            key: `${o.key} ${o.dir}`,
+                            label: o.label,
+                          }))}
+                          value={`${shownSort.key} ${shownSort.dir}`}
+                          onChange={(key) => {
+                            const o = MOBILE_SORTS.find((s) => `${s.key} ${s.dir}` === key)!;
+                            void setPref({ sortKey: o.key, sortDir: o.dir });
+                          }}
+                        />
+                        <span className={page.toolbarSpacer} />
+                        <SearchButton
+                          search={parts.search}
+                          size={34}
+                        />
+                      </>
+                    )}
                     {parts.viewToggle}
                   </div>
                 )}
                 {meta == null && status === 'loading' && <ToolbarSkeleton />}
                 {parts.filterChip}
+                {parts.found}
                 <ErrorBoundary fallback={<div>Something went wrong showing the items.</div>}>
                   {parts.list}
                 </ErrorBoundary>

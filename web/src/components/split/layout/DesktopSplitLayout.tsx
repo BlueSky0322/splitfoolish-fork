@@ -1,6 +1,8 @@
 import { ActionIcon, Button, Menu, Title, Tooltip, UnstyledButton } from '@mantine/core';
 import {
+  ArrowsInLineVertical,
   ArrowsLeftRight,
+  ArrowsOutLineVertical,
   CaretDown,
   CheckSquare,
   DotsThreeOutline,
@@ -17,6 +19,7 @@ import { useSplitState } from '../../../split/SplitStateContext';
 import { currencySymbol } from '../../../utils/money';
 import ErrorBoundary from '../../ui/ErrorBoundary';
 import Key from '../../ui/Key';
+import { SearchButton, SearchField } from '../items/ItemSearch';
 import { DesktopSelectionBar } from '../items/ItemSelection';
 import SplitAvatar from '../../common/SplitAvatar';
 import { useSplitPage } from '../SplitPageContext';
@@ -94,6 +97,7 @@ const DesktopSplitLayout = ({
   const picking = onItems && selection.active;
   useHotkeys([
     ['n', page(() => canAdd && openDialog({ kind: 'add' }))],
+    ['/', page(() => onItems && state.items.length > 0 && parts.search.start())],
     ['i', page(() => loaded && showTab('items'))],
     ['p', page(() => loaded && showTab('photos'))],
     ['s', page(() => canShare && openDialog({ kind: 'members' }))],
@@ -289,82 +293,113 @@ const DesktopSplitLayout = ({
 
           {onItems && hasPeople && state.items.length > 0 && (
             <div className={classes.toolbar}>
-              <Menu
-                position="bottom-start"
-                withinPortal
-              >
-                <Menu.Target>
-                  <Button
-                    variant="subtle"
-                    color="gray"
-                    leftSection={<StackSimple size={16} />}
-                    rightSection={<CaretDown size={12} />}
+              {parts.search.open ? (
+                <SearchField search={parts.search} />
+              ) : (
+                <>
+                  <Menu
+                    position="bottom-start"
+                    withinPortal
                   >
-                    {GROUP_LABELS[prefs.groupBy]}
-                  </Button>
-                </Menu.Target>
-                <Menu.Dropdown>
-                  {GROUP_ORDER.map((g) => (
-                    <Menu.Item
-                      key={g}
-                      onClick={() => setPref({ groupBy: g })}
-                      color={g === prefs.groupBy ? 'accent' : undefined}
-                    >
-                      {GROUP_LABELS[g]}
-                    </Menu.Item>
-                  ))}
-                </Menu.Dropdown>
-              </Menu>
-              <Menu
-                position="bottom-start"
-                withinPortal
-              >
-                <Menu.Target>
-                  <Button
-                    variant="subtle"
-                    color="gray"
-                    leftSection={
-                      prefs.sortDir === 'asc' ? (
-                        <SortAscending size={16} />
-                      ) : (
-                        <SortDescending size={16} />
-                      )
-                    }
-                    rightSection={<CaretDown size={12} />}
-                    aria-label={`Sort: ${SORT_LABELS[prefs.sortKey]}, ${DIRECTION_LABELS[prefs.sortKey][prefs.sortDir]}`}
+                    <Menu.Target>
+                      <Button
+                        variant="subtle"
+                        color="gray"
+                        leftSection={<StackSimple size={16} />}
+                        rightSection={<CaretDown size={12} />}
+                      >
+                        {GROUP_LABELS[prefs.groupBy]}
+                      </Button>
+                    </Menu.Target>
+                    <Menu.Dropdown>
+                      {GROUP_ORDER.map((g) => (
+                        <Menu.Item
+                          key={g}
+                          onClick={() => setPref({ groupBy: g })}
+                          color={g === prefs.groupBy ? 'accent' : undefined}
+                        >
+                          {GROUP_LABELS[g]}
+                        </Menu.Item>
+                      ))}
+                      {parts.collapseAll && (
+                        <>
+                          <Menu.Divider />
+                          <Menu.Item
+                            leftSection={
+                              parts.collapseAll.collapsed ? (
+                                <ArrowsOutLineVertical size={14} />
+                              ) : (
+                                <ArrowsInLineVertical size={14} />
+                              )
+                            }
+                            onClick={parts.collapseAll.run}
+                          >
+                            {parts.collapseAll.label}
+                          </Menu.Item>
+                        </>
+                      )}
+                    </Menu.Dropdown>
+                  </Menu>
+                  <Menu
+                    position="bottom-start"
+                    withinPortal
                   >
-                    {SORT_LABELS[prefs.sortKey]}
-                  </Button>
-                </Menu.Target>
-                <Menu.Dropdown>
-                  <Menu.Label>Sort by</Menu.Label>
-                  {(Object.keys(SORT_LABELS) as SortKey[]).map((key) => (
-                    <Menu.Item
-                      key={key}
-                      // The one already chosen keeps its direction; another starts its usual way
-                      onClick={() => key !== prefs.sortKey && sortBy(key)}
-                      color={key === prefs.sortKey ? 'accent' : undefined}
-                    >
-                      {SORT_LABELS[key]}
-                    </Menu.Item>
-                  ))}
-                  <Menu.Divider />
-                  {(['desc', 'asc'] as SortDir[]).map((dir) => (
-                    <Menu.Item
-                      key={dir}
-                      leftSection={
-                        dir === 'asc' ? <SortAscending size={14} /> : <SortDescending size={14} />
-                      }
-                      onClick={() => setPref({ sortDir: dir })}
-                      color={dir === prefs.sortDir ? 'accent' : undefined}
-                    >
-                      {DIRECTION_LABELS[prefs.sortKey][dir]}
-                    </Menu.Item>
-                  ))}
-                </Menu.Dropdown>
-              </Menu>
-              {parts.filterChip}
-              <span className={classes.toolbarSpacer} />
+                    <Menu.Target>
+                      <Button
+                        variant="subtle"
+                        color="gray"
+                        leftSection={
+                          prefs.sortDir === 'asc' ? (
+                            <SortAscending size={16} />
+                          ) : (
+                            <SortDescending size={16} />
+                          )
+                        }
+                        rightSection={<CaretDown size={12} />}
+                        aria-label={`Sort: ${SORT_LABELS[prefs.sortKey]}, ${DIRECTION_LABELS[prefs.sortKey][prefs.sortDir]}`}
+                      >
+                        {SORT_LABELS[prefs.sortKey]}
+                      </Button>
+                    </Menu.Target>
+                    <Menu.Dropdown>
+                      <Menu.Label>Sort by</Menu.Label>
+                      {(Object.keys(SORT_LABELS) as SortKey[]).map((key) => (
+                        <Menu.Item
+                          key={key}
+                          // The one already chosen keeps its direction; another starts its usual way
+                          onClick={() => key !== prefs.sortKey && sortBy(key)}
+                          color={key === prefs.sortKey ? 'accent' : undefined}
+                        >
+                          {SORT_LABELS[key]}
+                        </Menu.Item>
+                      ))}
+                      <Menu.Divider />
+                      {(['desc', 'asc'] as SortDir[]).map((dir) => (
+                        <Menu.Item
+                          key={dir}
+                          leftSection={
+                            dir === 'asc' ? (
+                              <SortAscending size={14} />
+                            ) : (
+                              <SortDescending size={14} />
+                            )
+                          }
+                          onClick={() => setPref({ sortDir: dir })}
+                          color={dir === prefs.sortDir ? 'accent' : undefined}
+                        >
+                          {DIRECTION_LABELS[prefs.sortKey][dir]}
+                        </Menu.Item>
+                      ))}
+                    </Menu.Dropdown>
+                  </Menu>
+                  {parts.filterChip}
+                  <span className={classes.toolbarSpacer} />
+                  <SearchButton
+                    search={parts.search}
+                    size={30}
+                  />
+                </>
+              )}
               <Button
                 variant={selection.active ? 'light' : 'default'}
                 size="xs"
@@ -378,6 +413,8 @@ const DesktopSplitLayout = ({
             </div>
           )}
 
+          {onItems && parts.search.open && parts.filterChip}
+          {onItems && parts.found}
           {onItems && (
             <ErrorBoundary fallback={<div>Something went wrong showing the items.</div>}>
               {parts.list}

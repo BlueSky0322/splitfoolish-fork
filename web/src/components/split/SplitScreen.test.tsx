@@ -995,6 +995,8 @@ describe('the split page', () => {
       'By month',
       'By payer',
       'By category',
+      // and folding every group, under the choices
+      'Collapse all',
     ]);
     await user.click(screen.getByRole('menuitem', { name: 'No grouping' }));
     await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());

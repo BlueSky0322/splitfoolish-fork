@@ -4,6 +4,8 @@ import type { ReactNode } from 'react';
 import {
   ArrowDown,
   ArrowUp,
+  CaretDown,
+  CaretRight,
   Note,
   Paperclip,
   PencilSimple,
@@ -44,6 +46,101 @@ interface ItemViewProps {
   selection?: RowSelection;
   /** Grouped by day: adds an item to that day, from its heading */
   onAddToDay?: (day: number) => void;
+  /** Whether a group is folded into one card */
+  isCollapsed: (key: string) => boolean;
+  /** Folds a group, or opens it; absent while a search shows all it finds */
+  onCollapse?: (key: string, on: boolean) => void;
+}
+
+/**
+ * A group's name in its heading, which stays at the top while its items scroll past.
+ * Pressing anywhere on the heading folds the group, or opens it in the table.
+ */
+function GroupToggle({
+  group,
+  className,
+  collapsed,
+  onCollapse,
+}: {
+  group: ItemGroup;
+  className: string;
+  collapsed: boolean;
+} & Pick<ItemViewProps, 'onCollapse'>) {
+  if (onCollapse == null) return <span className={className}>{group.label}</span>;
+  return (
+    <UnstyledButton
+      className={`${classes.groupToggle} ${className}`}
+      aria-expanded={!collapsed}
+      onClick={(e) => {
+        const section = e.currentTarget.closest<HTMLElement>('[data-group]');
+        onCollapse(group.key, !collapsed);
+        // Folded from partway down: its card comes to where its heading was, rather than
+        // leaving the page somewhere in the days after it
+        requestAnimationFrame(() => {
+          if (section == null) return;
+          const stuck = parseFloat(getComputedStyle(section).scrollMarginTop) || 0;
+          if (section.getBoundingClientRect().top < stuck) {
+            section.scrollIntoView({ block: 'start' });
+          }
+        });
+      }}
+    >
+      {collapsed ? (
+        <CaretRight
+          size={12}
+          weight="bold"
+        />
+      ) : (
+        <CaretDown
+          size={12}
+          weight="bold"
+        />
+      )}
+      {group.label}
+    </UnstyledButton>
+  );
+}
+
+/** A whole group as one card: how many items and which, your share, and the total */
+function CollapsedGroup({
+  group,
+  mobile,
+  onOpen,
+}: {
+  group: ItemGroup;
+  mobile: boolean;
+  onOpen: () => void;
+}) {
+  const { currency } = useSplitPage();
+  const myShare = useMyShare();
+  const shares = group.items.map(myShare).filter((s) => s != null);
+  const mine = shares.length > 0 ? shares.reduce((sum, s) => sum + s, 0) : null;
+  return (
+    <UnstyledButton
+      className={classes.collapsed}
+      aria-expanded={false}
+      onClick={onOpen}
+    >
+      <CaretRight
+        size={14}
+        weight="bold"
+        className={classes.collapsedCaret}
+      />
+      <span className={classes.collapsedText}>
+        <span className={classes.itemName}>{group.label}</span>
+        <span className={classes.collapsedItems}>
+          {plural(group.items.length, 'item')}
+          {mobile && mine != null && `, yours ${formatAmount(mine, currency)}`}
+          {' · '}
+          {group.items.map((i) => i.name).join(', ')}
+        </span>
+      </span>
+      {!mobile && mine != null && (
+        <span className={classes.itemShare}>Your share {formatMoney(mine, currency)}</span>
+      )}
+      <span className={classes.itemAmount}>{formatMoney(group.subtotalCents, currency)}</span>
+    </UnstyledButton>
+  );
 }
 
 /** On a day's heading: adds an item to that day. Computers widen it to say so on hover. */
@@ -221,6 +318,8 @@ export function ItemCards({
   onDelete,
   selection,
   onAddToDay,
+  isCollapsed,
+  onCollapse,
 }: ItemViewProps) {
   const { currency } = useSplitPage();
   // Hidden while picking items, when a tap on the page picks rather than adds
@@ -237,10 +336,24 @@ export function ItemCards({
         <section
           key={group.key}
           className={classes.group}
+          data-group
+          data-collapsed={isCollapsed(group.key) || undefined}
         >
-          {grouped && (
+          {isCollapsed(group.key) && (
+            <CollapsedGroup
+              group={group}
+              mobile={mobile}
+              onOpen={() => onCollapse?.(group.key, false)}
+            />
+          )}
+          {grouped && !isCollapsed(group.key) && (
             <div className={classes.groupHeader}>
-              <span className={classes.groupLabel}>{group.label}</span>
+              <GroupToggle
+                group={group}
+                className={classes.groupLabel}
+                collapsed={false}
+                onCollapse={onCollapse}
+              />
               <span className={classes.groupTotal}>
                 {formatMoney(group.subtotalCents, currency)}
               </span>
@@ -251,124 +364,126 @@ export function ItemCards({
               />
             </div>
           )}
-          <div
-            className={classes.itemCard}
-            role="list"
-          >
-            {group.items.map((item) => {
-              const share = myShare(item);
-              const Icon = categoryIcon(item.category);
-              // Its Maps links show as places under the notes, so those ending a line go
-              // from them
-              const notes = item.notes ? withoutMapsLinks(item.notes) : '';
-              return (
-                <div
-                  key={item.id}
-                  className={classes.itemRow}
-                  role="listitem"
-                  data-selected={selection?.selected.has(item.id) || undefined}
-                >
-                  <CheckSlot
-                    item={item}
-                    selection={selection}
-                  />
-                  {mobile ? (
-                    // Phones: every item gets a tile, its category's icon or a receipt
-                    <span className={classes.iconTile}>
-                      {Icon ? <Icon size={18} /> : <Receipt size={18} />}
-                    </span>
-                  ) : (
-                    Icon && (
-                      <Icon
-                        size={18}
-                        className={classes.categoryIcon}
-                      />
-                    )
-                  )}
-                  <div className={classes.itemText}>
-                    {/* The whole row opens the item (the name's button reaches over it);
-                        edit, delete and the links in the notes sit above it */}
-                    <ItemButton
-                      id={item.id}
-                      selection={selection}
-                      className={classes.stretched}
-                      onOpen={() => onEdit(item)}
-                    >
-                      <div className={classes.itemName}>
-                        {item.name}
-                        <PhotoBadge count={photoCounts.get(item.id)} />
-                      </div>
-                    </ItemButton>
-                    {notes && (
-                      // One line of the notes, its line breaks run together, each link
-                      // short and opening; a Maps link left in a sentence by its name
-                      <div className={classes.itemNotes}>
-                        <LinkedText
-                          text={notes.replace(/\s*\n+\s*/g, ' · ')}
-                          renderLink={(href) =>
-                            isMapsLink(href) ? (
-                              <MapsLinkName
-                                url={href}
-                                className={classes.noteLink}
-                                plain
-                              />
-                            ) : (
-                              <a
-                                className={classes.noteLink}
-                                href={href}
-                                title={href}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                              >
-                                {shortLink(href)}
-                              </a>
-                            )
-                          }
-                        />
-                      </div>
-                    )}
-                    {/* The places its notes link to, on a line of their own */}
-                    <MapsLinkNames
-                      notes={item.notes ?? ''}
-                      shown={notes}
-                      className={classes.itemPlaces}
-                      linkClassName={classes.notePlace}
-                    />
-                    <div className={classes.itemMeta}>
-                      <PaidBy item={item} />
-                      {mobile
-                        ? share != null && `, yours ${formatAmount(share, currency)}`
-                        : !onlyFor(item) && (
-                            <>
-                              {` · ${MODE_LABELS[item.splitMode]} between `}
-                              {who(item, people)}
-                            </>
-                          )}
-                    </div>
-                  </div>
-                  {!mobile && share != null && (
-                    <span className={classes.itemShare}>
-                      Your share {formatMoney(share, currency)}
-                    </span>
-                  )}
-                  <span className={classes.itemAmount}>
-                    {/* Phones leave the split's own symbol off, as the day total carries it */}
-                    {mobile
-                      ? formatAmount(toCents(item.cost), currency)
-                      : formatMoney(toCents(item.cost), currency)}
-                    <OriginalAmount item={item} />
-                  </span>
-                  {!mobile && !selection?.active && (
-                    <RowActions
+          {!isCollapsed(group.key) && (
+            <div
+              className={classes.itemCard}
+              role="list"
+            >
+              {group.items.map((item) => {
+                const share = myShare(item);
+                const Icon = categoryIcon(item.category);
+                // Its Maps links show as places under the notes, so those ending a line go
+                // from them
+                const notes = item.notes ? withoutMapsLinks(item.notes) : '';
+                return (
+                  <div
+                    key={item.id}
+                    className={classes.itemRow}
+                    role="listitem"
+                    data-selected={selection?.selected.has(item.id) || undefined}
+                  >
+                    <CheckSlot
                       item={item}
-                      onEdit={onEdit}
-                      onDelete={onDelete}
+                      selection={selection}
                     />
-                  )}
-                </div>
-              );
-            })}
-          </div>
+                    {mobile ? (
+                      // Phones: every item gets a tile, its category's icon or a receipt
+                      <span className={classes.iconTile}>
+                        {Icon ? <Icon size={18} /> : <Receipt size={18} />}
+                      </span>
+                    ) : (
+                      Icon && (
+                        <Icon
+                          size={18}
+                          className={classes.categoryIcon}
+                        />
+                      )
+                    )}
+                    <div className={classes.itemText}>
+                      {/* The whole row opens the item (the name's button reaches over it);
+                        edit, delete and the links in the notes sit above it */}
+                      <ItemButton
+                        id={item.id}
+                        selection={selection}
+                        className={classes.stretched}
+                        onOpen={() => onEdit(item)}
+                      >
+                        <div className={classes.itemName}>
+                          {item.name}
+                          <PhotoBadge count={photoCounts.get(item.id)} />
+                        </div>
+                      </ItemButton>
+                      {notes && (
+                        // One line of the notes, its line breaks run together, each link
+                        // short and opening; a Maps link left in a sentence by its name
+                        <div className={classes.itemNotes}>
+                          <LinkedText
+                            text={notes.replace(/\s*\n+\s*/g, ' · ')}
+                            renderLink={(href) =>
+                              isMapsLink(href) ? (
+                                <MapsLinkName
+                                  url={href}
+                                  className={classes.noteLink}
+                                  plain
+                                />
+                              ) : (
+                                <a
+                                  className={classes.noteLink}
+                                  href={href}
+                                  title={href}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                >
+                                  {shortLink(href)}
+                                </a>
+                              )
+                            }
+                          />
+                        </div>
+                      )}
+                      {/* The places its notes link to, on a line of their own */}
+                      <MapsLinkNames
+                        notes={item.notes ?? ''}
+                        shown={notes}
+                        className={classes.itemPlaces}
+                        linkClassName={classes.notePlace}
+                      />
+                      <div className={classes.itemMeta}>
+                        <PaidBy item={item} />
+                        {mobile
+                          ? share != null && `, yours ${formatAmount(share, currency)}`
+                          : !onlyFor(item) && (
+                              <>
+                                {` · ${MODE_LABELS[item.splitMode]} between `}
+                                {who(item, people)}
+                              </>
+                            )}
+                      </div>
+                    </div>
+                    {!mobile && share != null && (
+                      <span className={classes.itemShare}>
+                        Your share {formatMoney(share, currency)}
+                      </span>
+                    )}
+                    <span className={classes.itemAmount}>
+                      {/* Phones leave the split's own symbol off, as the day total carries it */}
+                      {mobile
+                        ? formatAmount(toCents(item.cost), currency)
+                        : formatMoney(toCents(item.cost), currency)}
+                      <OriginalAmount item={item} />
+                    </span>
+                    {!mobile && !selection?.active && (
+                      <RowActions
+                        item={item}
+                        onEdit={onEdit}
+                        onDelete={onDelete}
+                      />
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </section>
       ))}
     </div>
@@ -432,6 +547,8 @@ export function ItemTable({
   totalCents,
   selection,
   onAddToDay,
+  isCollapsed,
+  onCollapse,
 }: ItemTableProps) {
   const { totals, me, currency } = useSplitPage();
   const onAdd = selection?.active ? undefined : onAddToDay;
@@ -482,10 +599,16 @@ export function ItemTable({
         <div
           key={group.key}
           role="rowgroup"
+          data-group
         >
           {grouped && (
             <div className={classes.tableGroup}>
-              <span className={classes.tableGroupLabel}>{group.label}</span>
+              <GroupToggle
+                group={group}
+                className={classes.tableGroupLabel}
+                collapsed={isCollapsed(group.key)}
+                onCollapse={onCollapse}
+              />
               <span className={classes.tableGroupCount}>{plural(group.items.length, 'item')}</span>
               <span className={classes.tableGroupTotal}>
                 {formatMoney(group.subtotalCents, currency)}
@@ -497,118 +620,119 @@ export function ItemTable({
               />
             </div>
           )}
-          {group.items.map((item) => {
-            const share = myShare(item);
-            const shareText = share == null ? '' : formatMoney(share, currency);
-            if (mobile) {
+          {!isCollapsed(group.key) &&
+            group.items.map((item) => {
+              const share = myShare(item);
+              const shareText = share == null ? '' : formatMoney(share, currency);
+              if (mobile) {
+                return (
+                  <ItemButton
+                    key={item.id}
+                    id={item.id}
+                    selection={selection}
+                    className={classes.tableRow}
+                    role="row"
+                    data-selected={selection?.selected.has(item.id) || undefined}
+                    onOpen={() => onEdit(item)}
+                  >
+                    <span className={classes.payerCell}>
+                      <CheckSlot
+                        item={item}
+                        selection={selection}
+                      />
+                      <PersonAvatar
+                        person={item.payer}
+                        size={26}
+                      />
+                      <span className="min-w-0">
+                        <span className={`${classes.cellEllipsis} block text-[14px]`}>
+                          {item.name}
+                        </span>
+                        <span className={`${classes.cellEllipsis} block text-[11px] sf-muted`}>
+                          {onlyFor(item) ? (
+                            <ForWhom item={item} />
+                          ) : (
+                            <>
+                              {MODE_LABELS[item.splitMode]} · {who(item, people)}
+                            </>
+                          )}
+                        </span>
+                      </span>
+                    </span>
+                    <span className={`${classes.num} sf-muted text-[13px]`}>
+                      {share == null ? '' : (share / 100).toFixed(2)}
+                    </span>
+                    <span className={classes.num}>
+                      {item.cost.toFixed(2)}
+                      <OriginalAmount item={item} />
+                    </span>
+                  </ItemButton>
+                );
+              }
               return (
-                <ItemButton
+                <div
                   key={item.id}
-                  id={item.id}
-                  selection={selection}
                   className={classes.tableRow}
                   role="row"
                   data-selected={selection?.selected.has(item.id) || undefined}
-                  onOpen={() => onEdit(item)}
+                  onClick={(e) => selection?.active && selection.toggle(item.id, e.shiftKey)}
+                  onDoubleClick={() => !selection?.active && onEdit(item)}
                 >
-                  <span className={classes.payerCell}>
+                  <span className={classes.nameCell}>
                     <CheckSlot
                       item={item}
                       selection={selection}
                     />
-                    <PersonAvatar
-                      person={item.payer}
-                      size={26}
-                    />
-                    <span className="min-w-0">
-                      <span className={`${classes.cellEllipsis} block text-[14px]`}>
+                    <span className={classes.cellEllipsis}>
+                      {/* The name opens the item, like double-clicking the row */}
+                      <UnstyledButton
+                        className={classes.nameLink}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          if (selection?.active) selection.toggle(item.id, e.shiftKey);
+                          else onEdit(item);
+                        }}
+                      >
                         {item.name}
-                      </span>
-                      <span className={`${classes.cellEllipsis} block text-[11px] sf-muted`}>
-                        {onlyFor(item) ? (
-                          <ForWhom item={item} />
-                        ) : (
-                          <>
-                            {MODE_LABELS[item.splitMode]} · {who(item, people)}
-                          </>
-                        )}
-                      </span>
+                      </UnstyledButton>
+                      <PhotoBadge count={photoCounts.get(item.id)} />
+                      <NotesBadge notes={item.notes} />
                     </span>
                   </span>
-                  <span className={`${classes.num} sf-muted text-[13px]`}>
-                    {share == null ? '' : (share / 100).toFixed(2)}
+                  <span className={classes.payerCell}>
+                    <PersonAvatar
+                      person={item.payer}
+                      size={22}
+                    />
+                    <span className={classes.cellEllipsis}>
+                      <PersonName person={item.payer} />
+                    </span>
                   </span>
+                  <span className={classes.cellEllipsis}>
+                    {onlyFor(item) ? (
+                      <ForWhom item={item} />
+                    ) : (
+                      <>
+                        <span className={classes.modePill}>{MODE_LABELS[item.splitMode]}</span>
+                        {who(item, people)}
+                      </>
+                    )}
+                  </span>
+                  <span className={`${classes.num} sf-muted`}>{shareText}</span>
                   <span className={classes.num}>
-                    {item.cost.toFixed(2)}
+                    {formatMoney(toCents(item.cost), currency)}
                     <OriginalAmount item={item} />
                   </span>
-                </ItemButton>
-              );
-            }
-            return (
-              <div
-                key={item.id}
-                className={classes.tableRow}
-                role="row"
-                data-selected={selection?.selected.has(item.id) || undefined}
-                onClick={(e) => selection?.active && selection.toggle(item.id, e.shiftKey)}
-                onDoubleClick={() => !selection?.active && onEdit(item)}
-              >
-                <span className={classes.nameCell}>
-                  <CheckSlot
-                    item={item}
-                    selection={selection}
-                  />
-                  <span className={classes.cellEllipsis}>
-                    {/* The name opens the item, like double-clicking the row */}
-                    <UnstyledButton
-                      className={classes.nameLink}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        if (selection?.active) selection.toggle(item.id, e.shiftKey);
-                        else onEdit(item);
-                      }}
-                    >
-                      {item.name}
-                    </UnstyledButton>
-                    <PhotoBadge count={photoCounts.get(item.id)} />
-                    <NotesBadge notes={item.notes} />
-                  </span>
-                </span>
-                <span className={classes.payerCell}>
-                  <PersonAvatar
-                    person={item.payer}
-                    size={22}
-                  />
-                  <span className={classes.cellEllipsis}>
-                    <PersonName person={item.payer} />
-                  </span>
-                </span>
-                <span className={classes.cellEllipsis}>
-                  {onlyFor(item) ? (
-                    <ForWhom item={item} />
-                  ) : (
-                    <>
-                      <span className={classes.modePill}>{MODE_LABELS[item.splitMode]}</span>
-                      {who(item, people)}
-                    </>
+                  {!selection?.active && (
+                    <RowActions
+                      item={item}
+                      onEdit={onEdit}
+                      onDelete={onDelete}
+                    />
                   )}
-                </span>
-                <span className={`${classes.num} sf-muted`}>{shareText}</span>
-                <span className={classes.num}>
-                  {formatMoney(toCents(item.cost), currency)}
-                  <OriginalAmount item={item} />
-                </span>
-                {!selection?.active && (
-                  <RowActions
-                    item={item}
-                    onEdit={onEdit}
-                    onDelete={onDelete}
-                  />
-                )}
-              </div>
-            );
-          })}
+                </div>
+              );
+            })}
         </div>
       ))}
 
