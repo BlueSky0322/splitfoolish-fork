@@ -1,5 +1,5 @@
-import { ActionIcon, Menu } from '@mantine/core';
-import { ArrowRight, DotsThree, PencilSimple, Trash } from '@phosphor-icons/react';
+import { ActionIcon, Menu, Tooltip } from '@mantine/core';
+import { DotsThree, PencilSimple, Trash, X } from '@phosphor-icons/react';
 import { toCents } from '@shared/rates';
 import { dayLabel } from '../../../split/grouping';
 import type { SplitPayment } from '../../../split/state';
@@ -11,9 +11,9 @@ import classes from './Payments.module.css';
 
 /**
  * "Tom paid Ryan RM 30.00", with when, what it was for and what was paid in another
- * currency under it, then its notes in full, addresses in them as links; Edit and
- * Delete in a menu when the row offers them. A debt taken on reads "Ryan covered Tom",
- * and can only be taken back.
+ * currency under it, then its notes in full, addresses in them as links. Edit and Delete
+ * are in a menu when the row offers both; one alone is a button. A debt taken on reads
+ * "Ryan covered Tom", and can only be taken back.
  */
 export const PaymentRow = ({
   payment,
@@ -34,6 +34,12 @@ export const PaymentRow = ({
     showItem && payment.itemId != null ? items.find((i) => i.id === payment.itemId) : null;
   const { original, covered } = payment;
   const [first, second] = covered ? [payment.to, payment.from] : [payment.from, payment.to];
+  const canEdit = onEdit != null && !covered;
+  const deleteLabel = covered ? `Stop covering ${payment.from.name}` : 'Delete payment';
+  // The one thing the row offers, when it isn't both
+  const only = canEdit
+    ? { label: 'Edit payment', Icon: PencilSimple, run: onEdit }
+    : onDelete && { label: deleteLabel, Icon: covered ? X : Trash, run: onDelete };
   const details = [
     dayLabel(payment.createdAt),
     item && `for ${item.name}`,
@@ -48,15 +54,7 @@ export const PaymentRow = ({
     <div className={classes.row}>
       <PersonAvatar
         person={first}
-        size={26}
-      />
-      <ArrowRight
-        size={14}
-        className={classes.arrow}
-      />
-      <PersonAvatar
-        person={second}
-        size={26}
+        size={24}
       />
       <div className={classes.text}>
         <span className={classes.line}>
@@ -71,7 +69,7 @@ export const PaymentRow = ({
         )}
       </div>
       <span className={classes.amount}>{formatMoney(toCents(payment.amount), currency)}</span>
-      {(onEdit || onDelete) && (
+      {canEdit && onDelete ? (
         <Menu
           position="bottom-end"
           withinPortal={false}
@@ -90,25 +88,35 @@ export const PaymentRow = ({
             </ActionIcon>
           </Menu.Target>
           <Menu.Dropdown>
-            {onEdit && !covered && (
-              <Menu.Item
-                leftSection={<PencilSimple size={16} />}
-                onClick={onEdit}
-              >
-                Edit payment
-              </Menu.Item>
-            )}
-            {onDelete && (
-              <Menu.Item
-                color="red"
-                leftSection={<Trash size={16} />}
-                onClick={onDelete}
-              >
-                {covered ? 'Stop covering' : 'Delete payment'}
-              </Menu.Item>
-            )}
+            <Menu.Item
+              leftSection={<PencilSimple size={16} />}
+              onClick={onEdit}
+            >
+              Edit payment
+            </Menu.Item>
+            <Menu.Item
+              color="red"
+              leftSection={<Trash size={16} />}
+              onClick={onDelete}
+            >
+              Delete payment
+            </Menu.Item>
           </Menu.Dropdown>
         </Menu>
+      ) : (
+        only && (
+          <Tooltip label={only.label}>
+            <ActionIcon
+              variant="subtle"
+              color="gray"
+              size={28}
+              aria-label={only.label}
+              onClick={only.run}
+            >
+              <only.Icon size={16} />
+            </ActionIcon>
+          </Tooltip>
+        )
       )}
     </div>
   );

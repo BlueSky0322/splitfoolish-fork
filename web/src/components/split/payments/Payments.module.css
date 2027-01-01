@@ -1,17 +1,17 @@
-/* A payment: "Tom → Ryan  RM 30.00", with when and what for under the names */
+/* A payment: "Tom paid Ryan  RM 30.00", with when and what for under the names */
 .row {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 10px;
+  padding: 8px 12px;
   border: 1px solid var(--sf-border);
   border-radius: 12px;
   background: var(--sf-surface);
 }
 
-.arrow {
-  color: var(--sf-text-muted);
-  flex: 0 0 auto;
+/* The button at the end has room of its own around its icon */
+.row:has(> button:last-child) {
+  padding-right: 4px;
 }
 
 .text {
@@ -24,7 +24,8 @@
 
 /* Over two lines when it's long, so who did what always shows */
 .line {
-  font-size: 14px;
+  font-size: 13px;
+  line-height: 1.35;
   overflow-wrap: anywhere;
 }
 
@@ -46,6 +47,7 @@
 
 .amount {
   font-family: var(--sf-font-num);
+  font-size: 15px;
   font-variant-numeric: tabular-nums;
   font-weight: 600;
   flex: 0 0 auto;

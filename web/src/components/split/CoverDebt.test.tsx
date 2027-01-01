@@ -90,9 +90,9 @@ test('is listed in the payments as covered, never as them paying, and ends there
   await user.click(await screen.findByRole('button', { name: 'Pay for Lucy' }));
   const payments = section('Payments');
   await waitFor(() => expect(payments.textContent).toMatch(/Ryan covered Lucy/));
-  await user.click(within(payments).getByRole('button', { name: 'Payment actions' }));
-  await user.click(await screen.findByRole('menuitem', { name: 'Stop covering' }));
-  expect(screen.queryByRole('menuitem', { name: 'Edit payment' })).toBeNull();
+  // Its one action is a button, not a menu of one
+  expect(within(payments).queryByRole('button', { name: 'Payment actions' })).toBeNull();
+  await user.click(within(payments).getByRole('button', { name: 'Stop covering Lucy' }));
   await waitFor(() => expect(transfers()).toMatch(/Lucy pays Ann/));
 });
 
@@ -130,6 +130,6 @@ test('the Payments page counts it apart from what was paid back', async () => {
     },
   ];
   renderApp(fakeServer(split), '/?s=trip&payments');
-  expect(await screen.findByRole('button', { name: 'Payment actions' })).toBeTruthy();
+  expect(await screen.findByRole('button', { name: /^Stop covering / })).toBeTruthy();
   expect(screen.getByText('Who paid whom back, as it happens')).toBeTruthy();
 });
