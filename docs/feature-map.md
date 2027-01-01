@@ -264,7 +264,9 @@ lists them for the Currencies sheet, and typed rates go through the split's acti
   `--sf-series-*` tokens, in a fixed order checked apart under colour-vision
   deficiency, with the rows naming every slice; people's slices take their own colours;
   [ring.ts](../web/src/components/split/balances/ring.ts) draws the ring for both it and
-  the share image, whose card drops its item list, then its spending, when they don't fit),
+  the share image, whose card drops its item list, then its spending, when they don't fit;
+  on a computer the panel is a card that scrolls by itself, never taller than the window
+  leaves room for, [hooks/useRoomBelow.ts](../web/src/hooks/useRoomBelow.ts)),
   [CurrenciesSheet](../web/src/components/split/dialogs/CurrenciesSheet.tsx),
   [components/convert/](../web/src/components/convert/ConvertPage.tsx), and the rate
   hook [hooks/useRate.ts](../web/src/hooks/useRate.ts).

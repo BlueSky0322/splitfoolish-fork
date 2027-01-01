@@ -14,6 +14,16 @@
   border-radius: 14px;
   padding: 24px;
   box-shadow: var(--sf-shadow-sm);
+  /* As tall as the window leaves room for (useRoomBelow), and the rest by scrolling it,
+     wherever the items beside it are */
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--sf-border) transparent;
+}
+
+/* Scrolled rather than squeezed when it doesn't all fit */
+.panel > * {
+  flex-shrink: 0;
 }
 
 .heroAmount {

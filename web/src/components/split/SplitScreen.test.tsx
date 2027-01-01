@@ -675,6 +675,23 @@ describe('the split page', () => {
     expect(within(sheet).queryByRole('button', { name: 'Link to an account' })).toBeNull();
   });
 
+  test('on a computer, the summary shows where the money went first, and scrolls by itself', async () => {
+    renderApp(fakeServer(trip()), '/?s=trip');
+    const spending = (await screen.findByText('Spending')).closest('section')!;
+    const settling = screen.getByText('Who pays who').closest('section')!;
+    expect(
+      spending.compareDocumentPosition(settling) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    // No taller than the window leaves room for, so its end never waits for the page's
+    const card = settling.parentElement!;
+    expect(card.style.maxHeight).toBe(`${window.innerHeight - 28}px`);
+    act(() => {
+      vi.stubGlobal('innerHeight', 500);
+      window.dispatchEvent(new Event('resize'));
+    });
+    await waitFor(() => expect(card.style.maxHeight).toBe('472px'));
+  });
+
   test('Settle up shows where the money went, by category or by person, and a slice opens in detail', async () => {
     const spent = () =>
       splitDetail('trip', [
