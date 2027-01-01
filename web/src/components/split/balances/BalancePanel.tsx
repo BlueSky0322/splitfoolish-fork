@@ -163,7 +163,8 @@ const LATEST_PAYMENTS = 3;
  * computer, which scrolls by itself; 'sheet' is Settle up on phones, with larger rows.
  */
 const BalancePanel = ({ variant = 'panel' }: { variant?: 'panel' | 'sheet' }) => {
-  const { splitId, totals, currency, me, distributorId, meta, status, openDialog } = useSplitPage();
+  const { splitId, totals, own, currency, me, distributorId, meta, status, openDialog } =
+    useSplitPage();
   const { people, payments } = useSplitState().state;
   const actions = useSplitActions();
   const onDistributorChange = (id: string | null) => actions.setDistributor(id);
@@ -174,6 +175,8 @@ const BalancePanel = ({ variant = 'panel' }: { variant?: 'panel' | 'sheet' }) =>
   const methodsFor = (person: Person) => memberFor(person)?.paymentMethods ?? [];
   const byId = new Map(people.map((p) => [p.id, p]));
   const mine = me ? totals.balances.get(me.id) : null;
+  // Left out of what you paid and your share alike, so what's between them stays the same
+  const myHidden = own.hiddenCents(me?.id);
   const count = totals.transfers.length;
   const isSheet = variant === 'sheet';
   // The sheet keeps balances and routing, and the spending chart, on views of their own
@@ -331,11 +334,15 @@ const BalancePanel = ({ variant = 'panel' }: { variant?: 'panel' | 'sheet' }) =>
             <div className={classes.stats}>
               <div>
                 <div className={classes.statLabel}>You paid</div>
-                <div className={classes.statValue}>{formatMoney(mine.paidCents, currency)}</div>
+                <div className={classes.statValue}>
+                  {formatMoney(mine.paidCents - myHidden, currency)}
+                </div>
               </div>
               <div>
                 <div className={classes.statLabel}>Your share</div>
-                <div className={classes.statValue}>{formatMoney(mine.shareCents, currency)}</div>
+                <div className={classes.statValue}>
+                  {formatMoney(mine.shareCents - myHidden, currency)}
+                </div>
               </div>
             </div>
           )}
@@ -435,7 +442,9 @@ const BalancePanel = ({ variant = 'panel' }: { variant?: 'panel' | 'sheet' }) =>
             >
               <ChartPieSlice size={18} />
               <span className="flex-1">Spending</span>
-              <span className="sf-muted">{formatMoney(totals.totalCents, currency)}</span>
+              <span className="sf-muted">
+                {formatMoney(totals.totalCents - own.hiddenCents(), currency)}
+              </span>
               <CaretRight size={16} />
             </UnstyledButton>
           )}

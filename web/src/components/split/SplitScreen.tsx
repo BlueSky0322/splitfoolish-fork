@@ -24,6 +24,9 @@ import { MoveDateDialog } from './items/ItemSelection';
 import { ItemCards, ItemTable } from './items/ItemViews';
 import { useItemSearch } from './items/useItemSearch';
 import { useCollapsedGroups } from './items/useCollapsedGroups';
+import { useOwnExpenses } from './items/useOwnExpenses';
+import OwnExpensesLine from './items/OwnExpensesLine';
+import { isOwn } from './items/only-for';
 import MobileSplitLayout from './layout/MobileSplitLayout';
 import PaymentsPage from './payments/PaymentsPage';
 import { AvatarVersionsContext, PersonName } from './PersonAvatar';
@@ -76,6 +79,7 @@ const SplitScreen = ({
     () => computeTotals(state.people, state.items, distributorId, state.payments),
     [state.people, state.items, distributorId, state.payments],
   );
+  const own = useOwnExpenses(splitId, state.items);
   // My splits hears about a new picture first (it may be uploaded from New split)
   const listed = useMySplitsSnapshot().splits?.find((s) => s.id === splitId);
   const page: SplitPage = {
@@ -89,6 +93,7 @@ const SplitScreen = ({
     retry,
     currency,
     totals,
+    own,
     me: findMe(state.people, myEmail),
     distributorId,
     pictureVersion: listed ? listed.pictureVersion : meta?.pictureVersion ?? null,
@@ -127,7 +132,9 @@ const SplitScreen = ({
       )
     : state.items;
   const search = useItemSearch();
-  const foundItems = search.active ? searchItems(shownItems, search.text) : shownItems;
+  const matches = search.active ? searchItems(shownItems, search.text) : shownItems;
+  const ownMatches = matches.filter(isOwn);
+  const foundItems = own.hidden ? matches.filter((i) => !isOwn(i)) : matches;
   const groups = groupItems(foundItems, prefs.groupBy, prefs.sortKey, prefs.sortDir);
   const grouped = prefs.groupBy !== 'none';
   const collapsing = useCollapsedGroups(splitId, prefs.groupBy);
@@ -293,6 +300,19 @@ const SplitScreen = ({
       </div>
       {isDesktop && <Button onClick={() => setDialog({ kind: 'add' })}>Add item</Button>}
     </div>
+  ) : foundItems.length === 0 && ownMatches.length > 0 ? (
+    <div className={classes.empty}>
+      <div className={classes.emptyTitle}>Only own expenses here</div>
+      <div className={classes.emptyBody}>
+        They&apos;re hidden, as nobody owes anything for them.
+      </div>
+      <Button
+        variant="default"
+        onClick={own.toggle}
+      >
+        Show them
+      </Button>
+    </div>
   ) : search.active && foundItems.length === 0 ? (
     <div className={classes.empty}>
       <div className={classes.emptyTitle}>No items match</div>
@@ -327,6 +347,7 @@ const SplitScreen = ({
     viewToggle,
     filterChip,
     search,
+    ownExpenses: !loading && ownMatches.length > 0 && <OwnExpensesLine items={ownMatches} />,
     found: search.active && foundItems.length > 0 && (
       <p
         className={classes.found}

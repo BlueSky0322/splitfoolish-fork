@@ -7,6 +7,7 @@ import type { MetaChanges, SyncStatus } from '../../split/state';
 import type { usePhotos } from '../../split/usePhotos';
 import type { Prefill } from './useConvertPrefill';
 import type { DeleteConfirmation } from './items/delete-items';
+import type { OwnExpenses } from './items/useOwnExpenses';
 
 // What the split page has loaded and worked out, for the components on it to read
 // rather than have it handed down through each one in between. The bill itself (people
@@ -58,6 +59,8 @@ export interface SplitPage {
   retry: () => void;
   currency: string;
   totals: SplitTotals;
+  /** Expenses people paid for only themselves, and whether they're left out */
+  own: OwnExpenses;
   /** The person in the bill linked to the signed-in account, if anyone */
   me: Person | null;
   /** Who everyone settles up through, if anyone */

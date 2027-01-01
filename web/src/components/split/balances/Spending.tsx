@@ -19,6 +19,8 @@ import type { SplitItem } from '../../../split/state';
 import { categoryLabel } from '../../../split/categories';
 import { formatAmount, formatMoney } from '../../../utils/money';
 import { plural } from '../../../utils/text';
+import { isOwn } from '../items/only-for';
+import OwnExpensesLine from '../items/OwnExpensesLine';
 import { usePersonColors } from '../person-colors-context';
 import { useSplitPage } from '../SplitPageContext';
 import { RING_INNER, RING_OUTER, RING_SIZE, arcsOf, categoryColor, sector } from './ring';
@@ -128,11 +130,12 @@ function SliceDetails({
  * Where the money went: a ring of the biggest slices with the total in the middle, and
  * every slice as a row with a bar, its amount and its share. By category, by who paid,
  * or by whose share it was. Hovering a slice or row shows it in the middle; tapping one
- * holds it there and opens it in detail under its row.
+ * holds it there and opens it in detail under its row. Own expenses can be left out.
  */
 const Spending = () => {
-  const { totals, currency, openDialog } = useSplitPage();
-  const { people, items } = useSplitState().state;
+  const { totals, own, currency, openDialog } = useSplitPage();
+  const { people, items: all } = useSplitState().state;
+  const items = own.hidden ? all.filter((i) => !isOwn(i)) : all;
   const isMobile = useIsMobile();
   const colorOf = usePersonColors();
   const [view, setView] = useState<View>('categories');
@@ -207,6 +210,7 @@ const Spending = () => {
         onChange={(v) => change(v as View)}
         aria-label="Spending by"
       />
+      <OwnExpensesLine items={own.items} />
       <div className={classes.chart}>
         <div className={classes.ringWrap}>
           <svg

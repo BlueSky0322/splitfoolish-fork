@@ -76,6 +76,100 @@ test('on a phone, Back ends the search and stays on the split', async () => {
   expect(window.location.search).toBe('?s=trip');
 });
 
+describe.each(['desktop', 'phone'] as const)('own expenses on a %s', (size) => {
+  // Ryan paid for Snacks alone: it's on nobody else
+  const withOwn = () => {
+    const split = trip();
+    split.items.push(
+      item({
+        id: 'snacks',
+        name: 'Snacks',
+        cost: 15,
+        category: 'food',
+        payerId: 'me',
+        participantIds: ['me'],
+        createdAt: OCT_9,
+      }),
+    );
+    return split;
+  };
+  const start = async () => {
+    const server = fakeServer(withOwn());
+    renderApp(server, '/?s=trip', { size });
+    const user = userEvent.setup();
+    await screen.findByText('Dinner');
+    return { server, user };
+  };
+  const toggle = (name: 'Hide' | 'Show') =>
+    screen.getAllByRole('button', { name: `${name} own expenses` })[0];
+  /** What the spending says it comes to, over how many items */
+  const spent = async (user: ReturnType<typeof userEvent.setup>) => {
+    if (size === 'phone') {
+      await user.click(screen.getByRole('tab', { name: 'Settle up' }));
+      await user.click(await screen.findByRole('button', { name: /^Spending/ }));
+    }
+    const ring = await screen.findByRole('group', { name: 'Spending by categories' });
+    return within(ring.parentElement!).getByRole('status').textContent;
+  };
+
+  test('can be left out of the items, and are remembered as left out', async () => {
+    const { server, user } = await start();
+    expect(shown()).toContain('Snacks');
+    expect(screen.getAllByText('1 own expense, RM 15.00')).toBeTruthy();
+    await user.click(toggle('Hide'));
+    expect(shown()).toEqual(['Dinner', 'Taxi', 'Lunch']);
+    expect(screen.getAllByText('1 own expense hidden, RM 15.00')).toBeTruthy();
+
+    cleanup();
+    renderApp(server, '/?s=trip', { size });
+    await screen.findByText('Dinner');
+    expect(shown()).toEqual(['Dinner', 'Taxi', 'Lunch']);
+    await user.click(toggle('Show'));
+    expect(shown()).toContain('Snacks');
+  });
+
+  test('are left out of the spending with them', async () => {
+    const { user } = await start();
+    await user.click(toggle('Hide'));
+    expect(await spent(user)).toBe('130.00MYR · 3 items');
+    await user.click(toggle('Show'));
+    expect(screen.getByText('145.00')).toBeTruthy();
+  });
+
+  test('a search for a hidden one says so, and shows it', async () => {
+    const { user } = await start();
+    await user.click(toggle('Hide'));
+    await user.click(screen.getByRole('button', { name: 'Search items' }));
+    await user.keyboard('snacks');
+    expect(shown()).toEqual([]);
+    expect(screen.getByText('Only own expenses here')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Show them' }));
+    expect(shown()).toEqual(['Snacks']);
+  });
+});
+
+test('hiding own expenses takes yours off what you paid and your share, not your balance', async () => {
+  const split = trip();
+  split.items = [
+    item({ id: 'dinner', name: 'Dinner', cost: 80, payerId: 'me', createdAt: OCT_10 }),
+    item({ id: 'snacks', name: 'Snacks', cost: 15, payerId: 'me', participantIds: ['me'] }),
+  ];
+  renderApp(fakeServer(split), '/?s=trip');
+  const user = userEvent.setup();
+  const stat = (label: string) => screen.getByText(label).nextElementSibling!.textContent;
+  await screen.findByText('You paid');
+  const owed = stat("You're owed");
+  expect([stat('You paid'), stat('Your share')]).toEqual(['RM 95.00', 'RM 55.00']);
+  await user.click(screen.getAllByRole('button', { name: 'Hide own expenses' })[0]);
+  expect([stat('You paid'), stat('Your share')]).toEqual(['RM 80.00', 'RM 40.00']);
+  expect(stat("You're owed")).toBe(owed);
+});
+
+test('a split without own expenses has nothing to hide', async () => {
+  await open();
+  expect(screen.queryByRole('button', { name: /own expenses/ })).toBeNull();
+});
+
 describe('folding days', () => {
   test.each(['desktop', 'phone'] as const)(
     "a day's heading folds it into one card, kept when the split is opened again, on a %s",
