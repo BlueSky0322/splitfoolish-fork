@@ -1,0 +1,37 @@
+.field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  padding: 0 3px 0 12px;
+  border: 1px solid var(--sf-border);
+  border-radius: 999px;
+  color: var(--sf-text-muted);
+}
+
+.field:focus-within {
+  border-color: var(--sf-accent);
+}
+
+.field input {
+  flex: 1;
+  width: 0;
+  background: transparent;
+  border: 0;
+  outline: none;
+  color: var(--sf-text);
+  font-size: 14px;
+}
+
+.field input::placeholder {
+  color: var(--sf-text-muted);
+}
+
+/* 16px, or iPhones zoom in on it */
+@media (max-width: 1023px) {
+  .field input {
+    font-size: 16px;
+  }
+}

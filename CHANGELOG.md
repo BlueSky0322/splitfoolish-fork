@@ -14,6 +14,9 @@ For agents:
 
 ## 2027-01-01
 
+- Added: search a split's items by name, notes, category, payer or amount [#181]
+- Added: fold a day's items into one card, or every day from the grouping menu [#181]
+- Changed: the day you're scrolling through stays pinned at the top of the list [#181]
 - Changed: on computers, the summary beside the items scrolls by itself, with spending first [#180]
 - Added: the calculator keypad on phones for payments and Convert too [#179]
 - Added: a calculator keypad for amounts on phones, with the split's currencies a tap away [#178]
@@ -356,3 +359,4 @@ For agents:
 [#178]: https://github.com/BlueSky0322/splitfoolish-fork/pull/178
 [#179]: https://github.com/BlueSky0322/splitfoolish-fork/pull/179
 [#180]: https://github.com/BlueSky0322/splitfoolish-fork/pull/180
+[#181]: https://github.com/BlueSky0322/splitfoolish-fork/pull/181

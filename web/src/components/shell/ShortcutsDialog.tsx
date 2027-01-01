@@ -25,6 +25,7 @@ const GROUPS: { title: string; keys: [label: string, keys: string[]][] }[] = [
   {
     title: 'Items',
     keys: [
+      ['Search items', ['/']],
       ['Select items', ['X']],
       ['Select all', ['Ctrl', 'A']],
       ['Move selected to a day', ['D']],
