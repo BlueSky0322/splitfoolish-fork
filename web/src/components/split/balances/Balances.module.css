@@ -10,14 +10,36 @@
 }
 
 .panel {
-  background: var(--sf-surface);
-  border-radius: 14px;
-  padding: 24px;
-  box-shadow: var(--sf-shadow-sm);
-  /* As tall as the window leaves room for (useRoomBelow), and the rest by scrolling it,
-     wherever the items beside it are */
+  /* On the page itself, down to the window's edge: as tall as there's room for
+     (useRoomBelow), and the rest by scrolling it, wherever the items beside it are. The
+     room at its sides is for the scrollbar, and keeps its contents in line with the page */
+  margin-right: -16px;
+  padding: 4px 16px 32px 0;
   overflow-y: auto;
   scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+  /* Fades out at an edge with more past it, instead of cutting it off */
+  --above: 0px;
+  --below: 0px;
+  mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    #000 var(--above),
+    #000 calc(100% - var(--below)),
+    transparent
+  );
+}
+
+.panel[data-above] {
+  --above: 40px;
+}
+
+.panel[data-below] {
+  --below: 64px;
+}
+
+.panel:hover,
+.panel:focus-within {
   scrollbar-color: var(--sf-border) transparent;
 }
 

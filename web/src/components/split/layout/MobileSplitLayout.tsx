@@ -1,8 +1,6 @@
 import { ActionIcon, Button, UnstyledButton } from '@mantine/core';
 import {
-  ArrowsInLineVertical,
   ArrowsLeftRight,
-  ArrowsOutLineVertical,
   CaretLeft,
   CaretRight,
   DotsThreeVertical,
@@ -32,6 +30,7 @@ import Skeleton from '../../ui/Skeleton';
 import { ToolbarSkeleton } from './SplitSkeletons';
 import Fab from '../../ui/Fab';
 import { BalanceHero } from '../balances/BalancePanel';
+import { CollapseAllButton } from '../items/CollapseAllButton';
 import { SearchButton, SearchField } from '../items/ItemSearch';
 import { MobileSelectionBar } from '../items/ItemSelection';
 import { GROUP_ORDER, useItemViewPrefs } from '../items/useItemViewPrefs';
@@ -354,16 +353,6 @@ const MobileSplitLayout = ({
                           options={GROUP_ORDER.map((g) => ({ key: g, label: GROUP_LABELS[g] }))}
                           value={prefs.groupBy}
                           onChange={(g) => void setPref({ groupBy: g as GroupBy })}
-                          action={
-                            parts.collapseAll && {
-                              ...parts.collapseAll,
-                              icon: parts.collapseAll.collapsed ? (
-                                <ArrowsOutLineVertical size={14} />
-                              ) : (
-                                <ArrowsInLineVertical size={14} />
-                              ),
-                            }
-                          }
                         />
                         <PillMenu
                           title="Sort by"
@@ -380,10 +369,18 @@ const MobileSplitLayout = ({
                           }}
                         />
                         <span className={page.toolbarSpacer} />
-                        <SearchButton
-                          search={parts.search}
-                          size={34}
-                        />
+                        <div className={page.toolbarActions}>
+                          {parts.collapseAll && (
+                            <CollapseAllButton
+                              {...parts.collapseAll}
+                              size={34}
+                            />
+                          )}
+                          <SearchButton
+                            search={parts.search}
+                            size={34}
+                          />
+                        </div>
                       </>
                     )}
                     {parts.viewToggle}

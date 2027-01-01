@@ -22,7 +22,6 @@ const PillMenu = ({
   options,
   value,
   onChange,
-  action,
 }: {
   /** What the choice is about, heading the menu ("Sort by") */
   title: string;
@@ -32,8 +31,6 @@ const PillMenu = ({
   options: PillOption[];
   value: string;
   onChange: (key: string) => void;
-  /** Something to do from the same menu, under the choices */
-  action?: { label: string; icon: ReactNode; run: () => void } | null;
 }) => {
   const chosen = options.find((o) => o.key === value) ?? options[0];
   return (
@@ -68,17 +65,6 @@ const PillMenu = ({
             )}
           </Menu.Item>
         ))}
-        {action && (
-          <>
-            <Menu.Divider />
-            <Menu.Item
-              leftSection={action.icon}
-              onClick={action.run}
-            >
-              {action.label}
-            </Menu.Item>
-          </>
-        )}
       </Menu.Dropdown>
     </Menu>
   );

@@ -96,14 +96,23 @@ describe('folding days', () => {
     },
   );
 
-  test('every day folds and opens from the grouping menu', async () => {
+  test.each(['desktop', 'phone'] as const)(
+    'every day folds and opens from one button on a %s',
+    async (size) => {
+      const { user } = await open(size);
+      await user.click(screen.getByRole('button', { name: 'Collapse all' }));
+      expect(shown()).toEqual([]);
+      expect(card(OCT_9)).toBeTruthy();
+      await user.click(screen.getByRole('button', { name: 'Expand all' }));
+      expect(shown()).toHaveLength(3);
+    },
+  );
+
+  test('on a computer, C folds every day, and opens them again', async () => {
     const { user } = await open();
-    await user.click(screen.getByRole('button', { name: 'By day' }));
-    await user.click(await screen.findByRole('menuitem', { name: 'Collapse all' }));
+    await user.keyboard('c');
     expect(shown()).toEqual([]);
-    expect(card(OCT_9)).toBeTruthy();
-    await user.click(screen.getByRole('button', { name: 'By day' }));
-    await user.click(await screen.findByRole('menuitem', { name: 'Expand all' }));
+    await user.keyboard('c');
     expect(shown()).toHaveLength(3);
   });
 

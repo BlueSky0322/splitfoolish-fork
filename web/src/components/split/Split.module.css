@@ -195,7 +195,7 @@
   padding: 0 14px;
 }
 
-/* On the narrowest phones the pills' names shorten, and the view switch keeps its size */
+/* The pills' names shorten when they have to, and the icons and view switch keep their size */
 .mobile .toolbar > * {
   flex-shrink: 0;
 }
@@ -205,15 +205,57 @@
   min-width: 0;
 }
 
-/* Their icons go first, so names shorten only if they still don't fit */
+/* Their icons go first on most phones, so names shorten only if they still don't fit */
+@media (max-width: 429px) {
+  .mobile .toolbar > .pill {
+    padding: 0 10px;
+  }
+
+  .mobile .toolbar > .pill > svg:first-child {
+    display: none;
+  }
+}
+
+/* Narrower still, the icon says it: a name of one letter wouldn't */
 @media (max-width: 359px) {
   .mobile .toolbar > .pill > svg:first-child {
+    display: block;
+  }
+
+  .mobile .toolbar > .pill > .pillLabel {
     display: none;
   }
 }
 
 .toolbarSpacer {
   flex: 1;
+}
+
+/* Icons side by side, without boxes of their own */
+.toolbarActions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.toolbarDivider {
+  width: 1px;
+  height: 18px;
+  background: var(--sf-border);
+}
+
+/* Cards or table: on a computer, two more icons, with the one in use tinted */
+.desktop .viewToggle {
+  gap: 2px;
+  box-shadow: none;
+}
+
+.desktop .viewToggle .viewToggleChosen {
+  border-radius: 8px;
+}
+
+.desktop .viewToggle :global(.mantine-SegmentedControl-control)::before {
+  display: none;
 }
 
 .pill {
