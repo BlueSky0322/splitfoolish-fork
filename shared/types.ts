@@ -90,6 +90,11 @@ export interface Payment {
   createdAt: number;
   /** Set when it was paid in a currency other than the split's */
   original: PaymentOriginal | null;
+  /**
+   * No money changed hands: toId took on this much of what fromId owed ("Pay for Lucy").
+   * Balances count it as any payment from one to the other.
+   */
+  covered?: boolean;
 }
 
 /** One change to a split's people, items or payments; ids are made by the client */

@@ -1994,6 +1994,24 @@ describe('payments', () => {
     expect((await change(owner, id, { op: 'removePayment', id: paid.id })).status).toBe(200);
   });
 
+  it('keeps a debt taken on as covered, whatever an older app sends for it', async () => {
+    const owner = person('owner');
+    const { id, a, b } = await dinnerFor(owner);
+    const covered = payment({ fromId: b, toId: a, covered: true });
+    expect((await change(owner, id, { op: 'addPayment', payment: covered })).status).toBe(200);
+    expect((await api.call(owner, 'GET', `/api/splits/${id}`)).data.payments).toEqual([covered]);
+    expect(await listed(owner, id)).toMatchObject({ settled: true });
+
+    const edited = { ...covered, notes: 'Birthday', covered: undefined };
+    expect((await change(owner, id, { op: 'updatePayment', payment: edited })).status).toBe(200);
+    expect((await api.call(owner, 'GET', `/api/splits/${id}`)).data.payments).toEqual([
+      { ...covered, notes: 'Birthday' },
+    ]);
+
+    const wrong = payment({ fromId: b, toId: a, covered: 'yes' });
+    expect((await change(owner, id, { op: 'addPayment', payment: wrong })).status).toBe(409);
+  });
+
   it('refuses a payment to oneself, by a stranger, of nothing, or for an item that is gone', async () => {
     const owner = person('owner');
     const { id, a, b } = await dinnerFor(owner);

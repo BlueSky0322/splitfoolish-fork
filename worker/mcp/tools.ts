@@ -280,6 +280,7 @@ const paymentOut = (p: Payment, nameOf: NameOf) => ({
       rate: p.original.rate ?? null,
     },
   }),
+  ...(p.covered && { covered: true }),
 });
 
 /** The expense as the tools show it, with only the fields it has, people by name, and its receipts */
@@ -1125,8 +1126,8 @@ export function registerTools(mcp: McpServer, caller: Caller) {
         '[{ person, paidCents, shareCents, sentCents, receivedCents, balanceCents }] and ' +
         'transfers [{ from, to, amountCents }] over every expense and payment, expenses ' +
         '(newest first, limit default 25, offset, nextOffset) with only the fields each has, ' +
-        'payments [{ id, from, to, amount, expenseId?, notes?, paidAt, original? }] (newest ' +
-        'first, all of them), photos (from before, on no expense; move_photo puts one on an ' +
+        'payments [{ id, from, to, amount, expenseId?, notes?, paidAt, original?, covered? }] ' +
+        '(newest first, all of them; covered: to took on what from owed, no money moved), photos (from before, on no expense; move_photo puts one on an ' +
         'expense), expenseCount. People are named by name. split.readVersion ' +
         'changes with anything here; send it back as ifReadVersion and if nothing changed the ' +
         'answer is only { unchanged: true, updatedAt, readVersion }. *Cents are whole cents; ' +

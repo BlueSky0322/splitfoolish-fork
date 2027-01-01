@@ -58,7 +58,7 @@ export interface ExportPayment {
   amountCents: number;
   /** What was paid, when it was paid in another currency */
   original: { currency: string; amountCents: number; rate: number | null } | null;
-  /** The item it settled, if one */
+  /** The item it settled, if one; or who covered it, when no money changed hands */
   forItem: string | null;
   notes: string | null;
 }
@@ -157,7 +157,9 @@ export function exportRows({
         amountCents: toCents(p.original.amount),
         rate: p.original.rate ?? null,
       },
-      forItem: items.find((i) => i.id === p.itemId)?.name ?? null,
+      forItem: p.covered
+        ? `Covered by ${p.to.name}`
+        : items.find((i) => i.id === p.itemId)?.name ?? null,
       notes: p.notes,
     })),
     balances: totals.hasItems

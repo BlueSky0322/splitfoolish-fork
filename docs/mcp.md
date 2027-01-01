@@ -201,6 +201,9 @@ readVersion }`, decided from the split, your membership and its people before th
   total doesn't count it. It answers `paymentId`; `remove_payment` takes one.
   `get_split` lists them in `payments` (newest first, people by name, `original` when
   paid in another currency), and each balance says `sentCents` and `receivedCents`.
+  One with `covered: true` is a debt taken on in the app ("Pay for Lucy"): `to` owes the
+  amount in place of `from`, and no money changed hands. It counts in both balances as a
+  payment does, and `remove_payment` takes it back.
   An agent connected before payments existed may have made expenses named "A paid B" in
   the category Payment: those stay ordinary expenses, to remove or keep.
 - **People:** only the split's owner adds, renames or removes people, as in the app.

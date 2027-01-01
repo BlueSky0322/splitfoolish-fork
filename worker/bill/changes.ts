@@ -398,8 +398,8 @@ function changeStatements(
           .prepare(
             `INSERT INTO payments
                (id, split_id, from_person_id, to_person_id, amount_cents, item_id, notes,
-                created_at, original_currency, original_cents, rate, rate_source, rate_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                created_at, covered, original_currency, original_cents, rate, rate_source, rate_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           )
           .bind(
             payment.id,
@@ -410,6 +410,7 @@ function changeStatements(
             payment.itemId,
             payment.notes,
             createdAt,
+            payment.covered ? 1 : 0,
             ...conversionValues(payment.converted),
           ),
       ];
@@ -426,8 +427,8 @@ function changeStatements(
         db
           .prepare(
             `UPDATE payments SET from_person_id = ?, to_person_id = ?, amount_cents = ?,
-               item_id = ?, notes = ?, created_at = ?, original_currency = ?, original_cents = ?,
-               rate = ?, rate_source = ?, rate_at = ?
+               item_id = ?, notes = ?, created_at = ?, covered = ?, original_currency = ?,
+               original_cents = ?, rate = ?, rate_source = ?, rate_at = ?
              WHERE id = ?`,
           )
           .bind(
@@ -437,6 +438,7 @@ function changeStatements(
             payment.itemId,
             payment.notes,
             createdAt,
+            payment.covered ? 1 : 0,
             ...conversionValues(payment.converted),
             payment.id,
           ),

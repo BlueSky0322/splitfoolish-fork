@@ -14,6 +14,7 @@ For agents:
 
 ## 2027-01-01
 
+- Added: pay for someone, so what they owe moves to you [#182]
 - Added: search a split's items by name, notes, category, payer or amount [#181]
 - Added: fold a day's items into one card, or every day from the grouping menu [#181]
 - Changed: the day you're scrolling through stays pinned at the top of the list [#181]
@@ -360,3 +361,4 @@ For agents:
 [#179]: https://github.com/BlueSky0322/splitfoolish-fork/pull/179
 [#180]: https://github.com/BlueSky0322/splitfoolish-fork/pull/180
 [#181]: https://github.com/BlueSky0322/splitfoolish-fork/pull/181
+[#182]: https://github.com/BlueSky0322/splitfoolish-fork/pull/182

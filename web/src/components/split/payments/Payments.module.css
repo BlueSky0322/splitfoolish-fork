@@ -22,11 +22,10 @@
   gap: 1px;
 }
 
+/* Over two lines when it's long, so who did what always shows */
 .line {
   font-size: 14px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 
 .details {
