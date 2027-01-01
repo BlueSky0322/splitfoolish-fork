@@ -482,6 +482,9 @@ export function readPayment(model: Model, raw: unknown, rates: FetchedRates, pai
     }
     itemId = payment.itemId;
   }
+  if (payment.covered != null && typeof payment.covered !== 'boolean') {
+    throw new Refused('Invalid payment');
+  }
   return {
     id: payment.id,
     fromId,
@@ -489,6 +492,8 @@ export function readPayment(model: Model, raw: unknown, rates: FetchedRates, pai
     amountCents,
     itemId,
     notes: readNotes(payment.notes),
+    // Left out by an app from before it, whose edit keeps what the payment is
+    covered: payment.covered ?? model.payments.get(payment.id)?.covered ?? false,
     converted,
   };
 }

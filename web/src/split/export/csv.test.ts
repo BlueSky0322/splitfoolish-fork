@@ -130,6 +130,21 @@ describe('a split as a CSV', () => {
     );
   });
 
+  test('a debt taken on says who covered it', () => {
+    const covered: SplitPayment = {
+      id: 'c',
+      from: ann,
+      to: ryan,
+      amount: 10,
+      itemId: null,
+      notes: null,
+      createdAt: 0,
+      original: null,
+      covered: true,
+    };
+    expect(csvOf([ryan, ann], [], [covered])).toContain('Covered by Ryan');
+  });
+
   test('payments made are a table of their own, and the balances count them', () => {
     const csv = csvOf(
       [ryan, ann],

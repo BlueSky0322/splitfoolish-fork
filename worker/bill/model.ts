@@ -40,6 +40,8 @@ export interface ModelPayment {
   itemId: string | null;
   /** When it was paid, in ms; one in another currency is converted at that day's rate */
   createdAt: number;
+  /** toId took on what fromId owed, rather than being paid it */
+  covered: boolean;
   converted: Conversion;
 }
 
@@ -104,7 +106,7 @@ export async function loadModel(db: D1Database, splitId: string): Promise<Model>
     db
       .prepare(
         `SELECT id, from_person_id AS fromId, to_person_id AS toId, amount_cents AS amountCents,
-           item_id AS itemId, created_at AS createdAt, original_currency AS currency,
+           item_id AS itemId, created_at AS createdAt, covered, original_currency AS currency,
            original_cents AS cents, rate, rate_source AS source, rate_at AS at
          FROM payments WHERE split_id = ?`,
       )
@@ -160,6 +162,7 @@ export async function loadModel(db: D1Database, splitId: string): Promise<Model>
           amountCents: number;
           itemId: string | null;
           createdAt: number;
+          covered: number;
         } & ConversionRow)[]
       ).map((p) => [
         p.id,
@@ -168,6 +171,7 @@ export async function loadModel(db: D1Database, splitId: string): Promise<Model>
           toId: p.toId,
           amountCents: p.amountCents,
           itemId: p.itemId,
+          covered: p.covered === 1,
           createdAt: p.createdAt,
           converted: conversionOf(p),
         },

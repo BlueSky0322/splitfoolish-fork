@@ -92,6 +92,7 @@ erDiagram
         text item_id FK "the item it settles, if one; cleared when it goes"
         int amount_cents "in the split's currency"
         int created_at "when it was paid"
+        int covered "1 when to_person took on what from_person owed"
         text notes
         text original_currency "as items: what was paid, and the rate, when in another currency"
         int original_cents
@@ -223,7 +224,8 @@ erDiagram
   not an item: balances subtract it and the split's total ignores it. It may name the
   item it settles, for context only; when that item goes, the payment stays, untied.
   Like an item, one paid in another currency keeps what was paid and the rate on its
-  day, and is converted with the split. Someone who made or received a payment can't be
+  day, and is converted with the split. Taking on someone's debt is a payment too, from
+  them to whoever covers it, marked `covered` as no money changed hands. Someone who made or received a payment can't be
   removed until it is.
 - **Deleting cleans up.** Deleting a split removes its members, invites, people, items,
   payments, picture, photos and photo bytes. Deleting an item removes its receipts and

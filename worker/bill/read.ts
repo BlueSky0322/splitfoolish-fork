@@ -48,7 +48,8 @@ export const contentStatements = (db: D1Database, splitId: string) => [
     .prepare(
       `SELECT id, from_person_id AS fromId, to_person_id AS toId, amount_cents AS amountCents,
          item_id AS itemId, notes, created_at AS createdAt, original_currency AS originalCurrency,
-         original_cents AS originalCents, rate, rate_source AS rateSource, rate_at AS rateAt
+         original_cents AS originalCents, rate, rate_source AS rateSource, rate_at AS rateAt,
+         covered
        FROM payments WHERE split_id = ? ORDER BY created_at, rowid`,
     )
     .bind(splitId),
@@ -94,6 +95,7 @@ interface PaymentRow {
   rate: number | null;
   rateSource: RateSource | null;
   rateAt: number | null;
+  covered: number;
 }
 
 export function assembleContent([people, items, participants, payments]: D1Result[]) {
@@ -165,6 +167,7 @@ export function assembleContent([people, items, participants, payments]: D1Resul
                 rateSource: p.rateSource ?? undefined,
                 rateAt: p.rateAt ?? undefined,
               },
+        covered: p.covered === 1 || undefined,
       }),
     ),
   };

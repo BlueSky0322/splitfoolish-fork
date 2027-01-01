@@ -34,7 +34,9 @@ const PaymentsPage = ({ dialogs }: { dialogs: ReactNode }) => {
   const { splitId, meta, currency, openDialog } = useSplitPage();
   const { payments } = useSplitState().state;
   const actions = useSplitActions();
-  const totalCents = payments.reduce((sum, p) => sum + toCents(p.amount), 0);
+  // Debts taken on are listed too, but no one was paid back by them
+  const paid = payments.filter((p) => !p.covered);
+  const totalCents = paid.reduce((sum, p) => sum + toCents(p.amount), 0);
 
   return (
     <div className={classes.page}>
@@ -59,9 +61,9 @@ const PaymentsPage = ({ dialogs }: { dialogs: ReactNode }) => {
       <div>
         <h1 className={classes.title}>Payments</h1>
         <div className={classes.summary}>
-          {payments.length === 0
+          {paid.length === 0
             ? 'Who paid whom back, as it happens'
-            : `${plural(payments.length, 'payment')}, ${formatMoney(totalCents, currency)} paid back in all`}
+            : `${plural(paid.length, 'payment')}, ${formatMoney(totalCents, currency)} paid back in all`}
         </div>
       </div>
       {payments.length === 0 ? (

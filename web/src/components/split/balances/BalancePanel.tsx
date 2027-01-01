@@ -18,6 +18,7 @@ import BalanceBars from './BalanceBars';
 import Spending from './Spending';
 import TransferRow from './TransferRow';
 import { PaymentRow } from '../payments/PaymentRow';
+import { coverDebt } from '../payments/cover-debt';
 import { deletePayment } from '../payments/delete-payment';
 import { useRoomBelow } from '../../../hooks/useRoomBelow';
 import { navigate, splitAddress } from '../../../hooks/useRoute';
@@ -161,7 +162,6 @@ const PANEL_MARGIN_PX = 28;
  * computer, which scrolls by itself; 'sheet' is Settle up on phones: larger rows and no
  * outer card.
  */
-
 const BalancePanel = ({ variant = 'panel' }: { variant?: 'panel' | 'sheet' }) => {
   const { splitId, totals, currency, me, distributorId, meta, status, openDialog } = useSplitPage();
   const { people, payments } = useSplitState().state;
@@ -295,14 +295,17 @@ const BalancePanel = ({ variant = 'panel' }: { variant?: 'panel' | 'sheet' }) =>
           <div className="flex flex-col gap-2">
             {totals.transfers.map((t) => {
               const to = byId.get(t.toId)!;
+              const from = byId.get(t.fromId)!;
               const yours = me != null && t.fromId === me.id;
+              // What someone owes another, which you can take on
+              const canCover = me != null && !yours && t.toId !== me.id;
               return (
                 <div
                   key={`${t.fromId}-${t.toId}`}
                   className="flex flex-col gap-2"
                 >
                   <TransferRow
-                    from={byId.get(t.fromId)!}
+                    from={from}
                     to={to}
                     amountCents={t.amountCents}
                     currency={currency}
@@ -317,6 +320,14 @@ const BalancePanel = ({ variant = 'panel' }: { variant?: 'panel' | 'sheet' }) =>
                           amountCents={t.amountCents}
                           currency={currency}
                         />
+                      ) : canCover ? (
+                        <button
+                          type="button"
+                          className={page.linkButton}
+                          onClick={() => coverDebt(actions, from, me, t.amountCents, currency)}
+                        >
+                          Pay for {from.name}
+                        </button>
                       ) : undefined
                     }
                     action={
