@@ -33,30 +33,67 @@ const section = (name: string) =>
 /** Who pays who, as read: "You pay Ann 30.00" */
 const transfers = () => section('Who pays who').textContent;
 
-test('takes on what someone owes, and gives it back from the payments', async () => {
+/** The payment kept for it, once the server has it */
+const saved = (server: ReturnType<typeof fakeServer>) => server.splits.get('trip')!.payments;
+
+test('is a toggle: on takes on what someone owes, and off gives it back', async () => {
   const server = fakeServer(trip());
   renderApp(server, '/?s=trip');
   const user = userEvent.setup();
-  const pay = await screen.findByRole('button', { name: 'Pay for Lucy' });
+  const off = await screen.findByRole('button', { name: 'Pay for Lucy', pressed: false });
   expect(transfers()).toMatch(/Lucy pays Ann/);
-  await user.click(pay);
+  await user.click(off);
 
-  // Lucy owes nothing, and you owe Ann for both
-  await waitFor(() => expect(transfers()).not.toMatch(/Lucy/));
-  expect(transfers()).toMatch(/RM\s?60\.00.*You pay Ann/);
+  // Lucy owes nothing, you owe Ann for both, and it says what you cover
+  const on = await screen.findByRole('button', { name: 'Paying for Lucy', pressed: true });
+  expect(transfers()).not.toMatch(/Lucy pays/);
+  expect(transfers()).toMatch(/You pay Ann\s*RM\s?60\.00.*You cover Lucy\s*RM\s?30\.00/);
   await waitFor(() =>
-    expect(server.splits.get('trip')!.payments).toMatchObject([
+    expect(saved(server)).toMatchObject([
       { fromId: 'lucy', toId: 'me', amount: 30, covered: true },
     ]),
   );
-  // Listed as covered, never as Lucy paying
+
+  await user.click(on);
+  expect(await screen.findByRole('button', { name: 'Pay for Lucy', pressed: false })).toBeTruthy();
+  expect(transfers()).toMatch(/Lucy pays Ann/);
+  expect(transfers()).not.toMatch(/You cover/);
+  await waitFor(() => expect(saved(server)).toEqual([]));
+});
+
+test('takes on all they owe at once, whoever to, so they owe nothing', async () => {
+  const split = trip();
+  // Lucy owes Ann 30, Bob 20 and you 10; everyone else is square
+  split.people.push({ id: 'bob', name: 'Bob', memberEmail: null });
+  split.items = (
+    [
+      ['ann', 30],
+      ['bob', 20],
+      ['me', 10],
+    ] as const
+  ).map(([payerId, cost]) =>
+    item({ id: payerId, name: `From ${payerId}`, cost, payerId, participantIds: ['lucy'] }),
+  );
+  const server = fakeServer(split);
+  renderApp(server, '/?s=trip');
+  const user = userEvent.setup();
+  await user.click((await screen.findAllByRole('button', { name: 'Pay for Lucy' }))[0]);
+  await screen.findByRole('button', { name: 'Paying for Lucy' });
+  await waitFor(() => expect(saved(server)).toMatchObject([{ amount: 60 }]));
+  expect(transfers()).not.toMatch(/Lucy pays/);
+});
+
+test('is listed in the payments as covered, never as them paying, and ends there too', async () => {
+  const server = fakeServer(trip());
+  renderApp(server, '/?s=trip');
+  const user = userEvent.setup();
+  await user.click(await screen.findByRole('button', { name: 'Pay for Lucy' }));
   const payments = section('Payments');
-  expect(payments.textContent).toMatch(/Ryan covered Lucy/);
+  await waitFor(() => expect(payments.textContent).toMatch(/Ryan covered Lucy/));
   await user.click(within(payments).getByRole('button', { name: 'Payment actions' }));
-  expect(screen.queryByRole('menuitem', { name: 'Edit payment' })).toBeNull();
   await user.click(await screen.findByRole('menuitem', { name: 'Stop covering' }));
+  expect(screen.queryByRole('menuitem', { name: 'Edit payment' })).toBeNull();
   await waitFor(() => expect(transfers()).toMatch(/Lucy pays Ann/));
-  await waitFor(() => expect(server.splits.get('trip')!.payments).toEqual([]));
 });
 
 test('can be undone straight away', async () => {
