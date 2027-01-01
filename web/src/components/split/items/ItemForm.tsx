@@ -32,6 +32,7 @@ import type { SplitItem } from '../../../split/state';
 import { useSplitState } from '../../../split/SplitStateContext';
 import { useSplitPage } from '../SplitPageContext';
 import { CATEGORIES, OTHER, categoryKey } from '../../../split/categories';
+import { otherCurrencies } from '../../../split/derive';
 import { ITEM_NAMES_KEY, suggestNames } from '../../../split/item-names';
 import { currencySymbol, formatMoney } from '../../../utils/money';
 import {
@@ -49,12 +50,15 @@ import type { Position } from '../../../utils/here';
 import { locatePhotos } from '../../../split/photo-places';
 import { lookUpPlaceName } from '../../../split/place-names';
 import { useIsDesktop, useIsMobile } from '../../../hooks/useBreakpoints';
+import { useKeypad } from '../../../hooks/useKeypad';
 import PhotoStrip from '../photos/PhotoStrip';
 import CurrencySelect from '../../ui/CurrencySelect';
 import { DialogHeaderSlot } from '../../ui/dialog-header';
+import Keypad from '../../ui/Keypad';
 import PersonAvatar, { PersonName } from '../PersonAvatar';
 import SplitBetween from './SplitBetween';
 import classes from './ItemForm.module.css';
+import { isSum } from '../../../utils/keypad';
 import { plural, shortLink } from '../../../utils/text';
 import { findLinks, isMapsLink, mapsLinksIn } from '@shared/links';
 import { linkPreviewQuery } from '../../../split/link-previews';
@@ -109,7 +113,7 @@ const ItemForm = ({
   onDirtyChange,
 }: ItemFormProps) => {
   const { splitId, currency, me, photos: splitPhotos, canRemovePhoto } = useSplitPage();
-  const { people } = useSplitState().state;
+  const { people, items } = useSplitState().state;
   // Receipt photos are added to a saved item straight away; a new item's wait until it's added
   const photos = item ? splitPhotos.photosOf(item.id) : [];
   const queued = item ? splitPhotos.queuedOf(item.id) : [];
@@ -164,6 +168,7 @@ const ItemForm = ({
   const [payerId, setPayerId] = useState<string | null>(
     item?.payer.id ?? me?.id ?? people[0]?.id ?? null,
   );
+  const [payerAtFirst] = useState(payerId);
   const [mode, setMode] = useState<SplitMode>(item?.splitMode ?? 'equal');
   const [included, setIncluded] = useState<Set<string>>(
     new Set(item ? item.participants.map((p) => p.id) : people.map((p) => p.id)),
@@ -225,7 +230,12 @@ const ItemForm = ({
     initialExpression: item ? String(item.cost) : initialAmount ?? '',
     initialCurrency: item ? currency : initialCurrency ?? currency,
     paidAt,
+    onKeypad: isMobile,
   });
+  // Phones type amounts on the app's own keypad, a calculator, docked where Save is
+  const keypad = useKeypad();
+  const amountInput = useRef<HTMLInputElement>(null);
+  const nameInput = useRef<HTMLInputElement>(null);
   const { expression, setExpression, entryCurrency, setEntryCurrency, foreign } = conversion;
   const { ownRateChosen, ownRate, enteredCents, rate, costCents } = conversion;
   // Names used before, in any of your splits, suggested as you type
@@ -234,6 +244,10 @@ const ItemForm = ({
     queryFn: async () => (await api.listItemNames()).names,
     staleTime: 5 * 60 * 1000,
   });
+  // The currencies this split's items were paid in, a tap away above the keypad
+  const [usedCurrencies] = useState(() => [
+    ...new Set([currency, entryCurrency, ...otherCurrencies(items)]),
+  ]);
   const suggestions = suggestNames(pastNames.data ?? [], name);
   const [tried, setTried] = useState(false);
 
@@ -393,8 +407,14 @@ const ItemForm = ({
     </Menu>
   );
 
+  // Phones: each field is a row, its label on the left (ItemForm.module.css)
+  const row = isMobile ? classes.row : undefined;
+  const bare = isMobile ? 'unstyled' : 'default';
+
   const categorySelect = (
     <Select
+      className={row}
+      variant={bare}
       label="Category"
       data={CATEGORIES.map((c) => ({ value: c.key, label: c.label }))}
       value={category}
@@ -408,47 +428,52 @@ const ItemForm = ({
     />
   );
 
-  return (
-    <form
-      id={formId}
-      onSubmit={submit}
-      className={classes.form}
-      data-phone={isMobile || undefined}
-    >
+  const fields = (
+    <>
       <div className={classes.amount}>
         <CurrencySelect
           aria-label="Currency"
           className={classes.currency}
           first={[currency]}
           value={entryCurrency}
-          onChange={setEntryCurrency}
+          onChange={(code) => {
+            setEntryCurrency(code);
+            // Phones go on to the amount, rather than leaving the keyboard up
+            if (isMobile) amountInput.current?.focus();
+          }}
           variant="unstyled"
           comboboxProps={{ withinPortal: false, width: 240, position: 'bottom-start' }}
         />
         <input
+          ref={amountInput}
           className={classes.amountInput}
           value={expression}
           onChange={(e) => setExpression(e.target.value)}
           placeholder="0.00"
-          inputMode="decimal"
           aria-label="Amount"
           data-autofocus={item ? undefined : true}
           autoComplete="off"
+          {...(isMobile ? keypad.inputProps('amount', setExpression) : { inputMode: 'decimal' })}
         />
-        {cost != null && /[-+*/]/.test(expression.trim().replace(/^-/, '')) && (
+        {cost != null && isSum(expression) && (
           <span className={classes.evaluated}>= {(toCents(cost) / 100).toFixed(2)}</span>
         )}
       </div>
       {tried && problems.cost && <div className={classes.error}>{problems.cost}</div>}
       {foreign && (
-        <ConversionRow
-          {...conversion.view}
-          rateError={tried ? problems.rate : null}
-          compact={isMobile}
-        />
+        <div className={isMobile ? classes.rate : undefined}>
+          <ConversionRow
+            {...conversion.view}
+            rateError={tried ? problems.rate : null}
+            compact={isMobile}
+          />
+        </div>
       )}
 
       <Autocomplete
+        ref={nameInput}
+        className={row}
+        variant={bare}
         aria-label="What it was for"
         label={isMobile ? 'What for' : undefined}
         placeholder="What was it for?"
@@ -469,11 +494,14 @@ const ItemForm = ({
         comboboxProps={{ withinPortal: false }}
       />
 
+      {isMobile && categorySelect}
+
       <DayField
+        rowClassName={row}
         value={dayText}
         onChange={setDayText}
         label={
-          initialDay != null ? (
+          initialDay != null && !isMobile ? (
             <span className={classes.dayLabel}>
               Date
               <span className={classes.dayTag}>From the day you picked</span>
@@ -484,7 +512,7 @@ const ItemForm = ({
         }
         description={
           initialDay != null
-            ? 'Time is set to now. Change the date here if you need to.'
+            ? `${isMobile ? 'From the day you picked. ' : ''}Time is set to now. Change the date here if you need to.`
             : item && newDay
               ? 'It keeps its time of day.'
               : undefined
@@ -494,7 +522,7 @@ const ItemForm = ({
 
       {!isMobile && categorySelect}
 
-      <div className={classes.field}>
+      <div className={row ?? classes.field}>
         <div className={classes.label}>Paid by</div>
         <div
           className={classes.pills}
@@ -508,6 +536,8 @@ const ItemForm = ({
               aria-checked={payerId === p.id}
               className={classes.pill}
               data-selected={payerId === p.id || undefined}
+              // Phones: one line that scrolls sideways, starting at who paid
+              ref={isMobile && payerAtFirst === p.id ? showPayer : undefined}
               onClick={() => setPayerId(p.id)}
             >
               <PersonAvatar
@@ -540,6 +570,7 @@ const ItemForm = ({
           onAll={() => setIncluded(new Set(people.map((p) => p.id)))}
           onShares={(id, n) => setShares((s) => ({ ...s, [id]: n }))}
           onExact={(id, v) => setExact((s) => ({ ...s, [id]: v }))}
+          keypadInput={keypad.inputProps}
         />
       ) : (
         <div className={classes.field}>
@@ -590,15 +621,20 @@ const ItemForm = ({
           )}
         </div>
       )}
-      {isMobile && categorySelect}
 
       <Textarea
+        className={row}
+        variant={bare}
         label="Notes"
-        placeholder="What was ordered, who still owes, anything else"
+        placeholder={
+          isMobile
+            ? 'What was ordered, who owes'
+            : 'What was ordered, who still owes, anything else'
+        }
         value={notes}
         onChange={(e) => setNotes(e.currentTarget.value)}
         autosize
-        minRows={2}
+        minRows={isMobile ? 1 : 2}
         maxRows={10}
         maxLength={MAX_NOTES_LENGTH}
         description={
@@ -638,9 +674,10 @@ const ItemForm = ({
       <PlaceField
         place={place}
         onChange={changePlace}
+        rowClassName={row}
       />
 
-      <div className={classes.field}>
+      <div className={row ? `${row} ${classes.photosRow}` : classes.field}>
         <div className={classes.label}>
           Images
           {photos.length + newPhotos.length + queued.length > 0 &&
@@ -658,7 +695,11 @@ const ItemForm = ({
           onRemoveQueued={splitPhotos.removeQueued}
         />
       </div>
+    </>
+  );
 
+  const footer = (
+    <>
       {confirmDelete ? (
         // Photos can't come back with Undo, so it's asked first when there are some
         <div className={classes.actions}>
@@ -712,11 +753,62 @@ const ItemForm = ({
           </Button>
         </div>
       )}
+    </>
+  );
+
+  return (
+    <form
+      id={formId}
+      onSubmit={submit}
+      className={classes.form}
+      data-phone={isMobile || undefined}
+    >
+      {isMobile ? <div className={classes.fields}>{fields}</div> : fields}
+      {isMobile && keypad.field != null ? (
+        <Keypad
+          {...keypad.padProps}
+          onDone={() => {
+            const next = keypad.field === 'amount' && name.trim() === '';
+            keypad.close();
+            // A new item goes on to what it was for
+            if (next) nameInput.current?.focus();
+          }}
+        >
+          {keypad.field === 'amount' && usedCurrencies.length > 1 && (
+            <div
+              className={classes.currencies}
+              role="radiogroup"
+              aria-label="Currencies used in this split"
+            >
+              {usedCurrencies.map((code) => (
+                <UnstyledButton
+                  key={code}
+                  role="radio"
+                  aria-checked={code === entryCurrency}
+                  className={classes.currencyTab}
+                  data-selected={code === entryCurrency || undefined}
+                  onClick={() => setEntryCurrency(code)}
+                >
+                  {code}
+                </UnstyledButton>
+              ))}
+            </div>
+          )}
+        </Keypad>
+      ) : (
+        footer
+      )}
     </form>
   );
 };
 
 export default ItemForm;
+
+/** Brings who paid into view in the phone's row of people */
+const showPayer = (pill: HTMLElement | null) => {
+  const line = pill?.parentElement;
+  if (pill && line) line.scrollLeft = pill.offsetLeft - line.offsetLeft - 24;
+};
 
 /** Someone on the item: whether they're in, and their shares, amount or part */
 function PersonPart({

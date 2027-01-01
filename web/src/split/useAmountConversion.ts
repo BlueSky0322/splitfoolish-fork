@@ -2,6 +2,7 @@ import { convertCents, rateDay, toCents } from '@shared/rates';
 import type { RateSource } from '@shared/rates';
 import { useMemo, useState } from 'react';
 import { useRate } from '../hooks/useRate';
+import { sumSoFar } from '../utils/keypad';
 import { evaluateSum } from '../utils/math';
 import { formatMoney } from '../utils/money';
 import { type RateInputs, chooseRate } from './item-input';
@@ -37,6 +38,7 @@ export function useAmountConversion({
   initialExpression,
   initialCurrency,
   paidAt,
+  onKeypad = false,
 }: {
   /** The split's currency */
   currency: string;
@@ -46,6 +48,8 @@ export function useAmountConversion({
   initialCurrency: string;
   /** When it was paid, which decides the day's rate; undefined while no day is picked */
   paidAt: number | undefined;
+  /** Typed on the phone's keypad, which finishes a sum left open: "12+" counts as 12 */
+  onKeypad?: boolean;
 }) {
   const [expression, setExpression] = useState(
     original ? String(original.amount) : initialExpression,
@@ -58,7 +62,10 @@ export function useAmountConversion({
   const foreign = entryCurrency !== currency;
 
   /** The amount as typed: a number or a sum like "30*3"; null while it doesn't work out */
-  const amount = useMemo(() => evaluateSum(expression), [expression]);
+  const amount = useMemo(
+    () => evaluateSum(onKeypad ? sumSoFar(expression) : expression),
+    [expression, onKeypad],
+  );
   /** The amount as typed, in cents of the currency it was paid in */
   const enteredCents = amount == null || amount < 0 ? null : toCents(amount);
   const fetched = useRate(entryCurrency, currency, {

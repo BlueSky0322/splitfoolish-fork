@@ -82,3 +82,18 @@
 .floating::before {
   display: none;
 }
+
+/* As tall as it may be, whatever is in it: the header, then the content over the rest */
+.tall {
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh - 40px - var(--sf-keyboard, 0px));
+  overflow: hidden;
+  padding-bottom: 0;
+}
+
+.tall .sheetBody {
+  flex: 1;
+  min-height: 0;
+  padding: 0;
+}

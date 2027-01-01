@@ -14,9 +14,12 @@ import classes from './PlaceField.module.css';
 export function PlaceField({
   place,
   onChange,
+  rowClassName,
 }: {
   place: Place | null;
   onChange: (place: Place | null) => void;
+  /** Phones' item form: one row, the label beside the place */
+  rowClassName?: string;
 }) {
   const name = usePlaceName(place);
   const [finding, setFinding] = useState(false);
@@ -30,7 +33,7 @@ export function PlaceField({
     else setFailed(true);
   };
   return (
-    <div className={classes.field}>
+    <div className={rowClassName ?? classes.field}>
       <div className={classes.label}>Location</div>
       {place ? (
         <div className={classes.place}>
@@ -63,8 +66,9 @@ export function PlaceField({
         </div>
       ) : (
         <Button
-          variant="default"
+          variant={rowClassName != null ? 'transparent' : 'default'}
           size="sm"
+          className={rowClassName != null ? classes.rowButton : undefined}
           leftSection={<Crosshair size={16} />}
           loading={finding}
           onClick={() => void takeMine()}

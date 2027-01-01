@@ -1,8 +1,12 @@
-import { ActionIcon, NumberInput, SegmentedControl, UnstyledButton } from '@mantine/core';
+import { ActionIcon, SegmentedControl, UnstyledButton } from '@mantine/core';
 import { Check, Minus, Plus } from '@phosphor-icons/react';
+import { type ReactNode, useState } from 'react';
 import type { SplitMode } from '@shared/settle';
 import { MAX_SHARES } from '@shared/settle';
 import type { Person } from '@shared/types';
+import type { KeypadInputProps } from '../../../hooks/useKeypad';
+import { sumSoFar } from '../../../utils/keypad';
+import { evaluateSum } from '../../../utils/math';
 import { currencySymbol, formatAmount, formatMoney } from '../../../utils/money';
 import PersonAvatar, { PersonName } from '../PersonAvatar';
 import classes from './SplitBetween.module.css';
@@ -34,18 +38,24 @@ interface SplitBetweenProps {
   onAll: () => void;
   onShares: (id: string, shares: number) => void;
   onExact: (id: string, amount: number | '') => void;
+  /** Exact amounts are typed on the form's keypad, sums included */
+  keypadInput: KeypadInputProps;
 }
 
 /**
- * Phones: who an item is split between, always on show. The way it's split, then one
- * row per person (tap to include or leave out) and a line saying how it works out.
+ * Phones: who an item is split between, always on show, under a line saying how it works
+ * out. Equally, everyone is a chip to tap in or out, as their parts are the same; by
+ * shares or exact amounts, each has a row with theirs.
  */
 const SplitBetween = (props: SplitBetweenProps) => {
   const { people, included, mode, onMode, onAll, error } = props;
   return (
     <div className={classes.root}>
       <div className={classes.labelRow}>
-        <span className={classes.label}>Split between</span>
+        <div>
+          <div className={classes.label}>Split between</div>
+          <Summary {...props} />
+        </div>
         <UnstyledButton
           className={classes.all}
           onClick={onAll}
@@ -66,17 +76,30 @@ const SplitBetween = (props: SplitBetweenProps) => {
           label: classes.modeLabel,
         }}
       />
-      <div className={classes.list}>
-        {people.map((p) => (
-          <PersonRow
-            key={p.id}
-            person={p}
-            on={included.has(p.id)}
-            {...props}
-          />
-        ))}
-      </div>
-      <Summary {...props} />
+      {mode === 'equal' ? (
+        <div className={classes.chips}>
+          {people.map((p) => (
+            <PersonToggle
+              key={p.id}
+              person={p}
+              on={included.has(p.id)}
+              className={classes.chip}
+              onToggle={props.onToggle}
+            />
+          ))}
+        </div>
+      ) : (
+        <div className={classes.list}>
+          {people.map((p) => (
+            <PersonRow
+              key={p.id}
+              person={p}
+              on={included.has(p.id)}
+              {...props}
+            />
+          ))}
+        </div>
+      )}
       {error && <div className={classes.error}>{error}</div>}
     </div>
   );
@@ -97,7 +120,7 @@ function Summary({
   currency,
 }: SplitBetweenProps) {
   const chosen = people.filter((p) => included.has(p.id));
-  if (chosen.length === 0) return null;
+  if (chosen.length === 0) return <p className={classes.summary}>Nobody yet</p>;
   if (mode === 'exact') {
     const of = formatMoney(enteredCents ?? 0, entryCurrency);
     if (leftCents === 0) return <p className={classes.summary}>All of {of} assigned</p>;
@@ -131,7 +154,52 @@ function Summary({
   );
 }
 
-/** One person: tap their name to include or leave them out; their part on the right */
+/** Someone's avatar and name: tap to include them, or leave them out */
+function PersonToggle({
+  person,
+  on,
+  className,
+  onToggle,
+  children,
+}: {
+  person: Person;
+  on: boolean;
+  className: string;
+  onToggle: (id: string) => void;
+  children?: ReactNode;
+}) {
+  return (
+    <UnstyledButton
+      role="checkbox"
+      aria-checked={on}
+      aria-label={person.name}
+      className={className}
+      data-off={!on || undefined}
+      onClick={() => onToggle(person.id)}
+    >
+      <span className={classes.avatar}>
+        <PersonAvatar
+          person={person}
+          size={26}
+        />
+        {on && (
+          <span className={classes.tick}>
+            <Check
+              size={8}
+              weight="bold"
+            />
+          </span>
+        )}
+      </span>
+      <span className={classes.name}>
+        <PersonName person={person} />
+      </span>
+      {children}
+    </UnstyledButton>
+  );
+}
+
+/** One person by shares or exact: tap their name to include them; their part on the right */
 function PersonRow({
   person,
   on,
@@ -144,54 +212,28 @@ function PersonRow({
   onToggle,
   onShares,
   onExact,
+  keypadInput,
 }: SplitBetweenProps & { person: Person; on: boolean }) {
   const part = preview.get(person.id);
   const count = shares[person.id] ?? 1;
-  // Equally, and anyone left out, show plain text: the whole row is the toggle then
-  const plain = !on || mode === 'equal';
   return (
-    <div
-      className={classes.row}
-      data-off={!on || undefined}
-    >
-      <UnstyledButton
-        role="checkbox"
-        aria-checked={on}
-        aria-label={person.name}
+    <div className={classes.row}>
+      <PersonToggle
+        person={person}
+        on={on}
         className={classes.toggle}
-        onClick={() => onToggle(person.id)}
+        onToggle={onToggle}
       >
-        <span className={classes.avatar}>
-          <PersonAvatar
-            person={person}
-            size={30}
-          />
-          {on && (
-            <span className={classes.tick}>
-              <Check
-                size={9}
-                weight="bold"
-              />
-            </span>
-          )}
-        </span>
-        <span className={classes.name}>
-          <PersonName person={person} />
-        </span>
-        {plain && (
-          <span className={on ? classes.part : classes.notIn}>
-            {on ? (part == null ? '' : formatAmount(part, currency)) : 'Not in'}
-          </span>
-        )}
-      </UnstyledButton>
-      {!plain && mode === 'shares' && (
+        {!on && <span className={classes.notIn}>Not in</span>}
+      </PersonToggle>
+      {on && mode === 'shares' && (
         <>
           <span className={classes.sharePart}>
             {part == null ? '' : formatAmount(part, currency)}
           </span>
           <ActionIcon
             variant="default"
-            size={32}
+            size={36}
             radius={9}
             aria-label={`Fewer shares for ${person.name}`}
             disabled={count <= 1}
@@ -202,7 +244,7 @@ function PersonRow({
           <span className={classes.count}>{count}</span>
           <ActionIcon
             variant="default"
-            size={32}
+            size={36}
             radius={9}
             aria-label={`More shares for ${person.name}`}
             disabled={count >= MAX_SHARES}
@@ -212,20 +254,51 @@ function PersonRow({
           </ActionIcon>
         </>
       )}
-      {!plain && mode === 'exact' && (
-        <NumberInput
-          className={classes.exact}
-          aria-label={`${person.name}'s amount`}
-          value={exact[person.id]}
-          onChange={(v) => onExact(person.id, v === '' ? '' : Number(v))}
-          min={0}
-          decimalScale={2}
-          hideControls
-          inputMode="decimal"
-          placeholder="0.00"
-          leftSection={<span className={classes.symbol}>{currencySymbol(entryCurrency)}</span>}
+      {on && mode === 'exact' && (
+        <ExactInput
+          person={person}
+          amount={exact[person.id]}
+          entryCurrency={entryCurrency}
+          onExact={onExact}
+          keypadInput={keypadInput}
         />
       )}
     </div>
+  );
+}
+
+/** Someone's exact amount, or a sum of what they had ("12.50+8") */
+function ExactInput({
+  person,
+  amount,
+  entryCurrency,
+  onExact,
+  keypadInput,
+}: {
+  person: Person;
+  amount: number | '' | undefined;
+  entryCurrency: string;
+  onExact: SplitBetweenProps['onExact'];
+  keypadInput: KeypadInputProps;
+}) {
+  // As typed, which a number can't hold: "5.", "5.50" or an unfinished sum
+  const [text, setText] = useState(amount == null ? '' : String(amount));
+  const change = (next: string) => {
+    setText(next);
+    const value = evaluateSum(sumSoFar(next));
+    onExact(person.id, value == null || value < 0 ? '' : Math.round(value * 100) / 100);
+  };
+  return (
+    <label className={classes.exact}>
+      <span className={classes.symbol}>{currencySymbol(entryCurrency)}</span>
+      <input
+        aria-label={`${person.name}'s amount`}
+        value={text}
+        onChange={(e) => change(e.target.value)}
+        placeholder="0.00"
+        autoComplete="off"
+        {...keypadInput(`exact-${person.id}`, change)}
+      />
+    </label>
   );
 }

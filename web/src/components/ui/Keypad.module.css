@@ -1,0 +1,46 @@
+.pad {
+  background: var(--sf-bg);
+  border-top: 1px solid var(--sf-divider);
+  user-select: none;
+  -webkit-user-select: none;
+  padding-bottom: var(--sf-safe-bottom);
+}
+
+/* One hairline between keys: the gaps show the divider behind them */
+.keys {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  grid-auto-rows: clamp(44px, 6.6dvh, 56px);
+  gap: 1px;
+  background: var(--sf-divider);
+}
+
+.key {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--sf-surface);
+  font-family: var(--sf-font-num);
+  font-size: 21px;
+  font-weight: 500;
+  /* No double-tap zoom, so quick repeats all count */
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.key[data-quiet] {
+  background: var(--sf-bg);
+  color: var(--sf-text-secondary);
+  font-size: 17px;
+}
+
+.key[data-done] {
+  background: color-mix(in srgb, var(--sf-accent) 22%, var(--sf-surface));
+  color: var(--sf-text);
+  font-family: inherit;
+  font-size: 16px;
+}
+
+.key:active {
+  background: color-mix(in srgb, var(--sf-accent) 32%, var(--sf-surface));
+}

@@ -23,6 +23,9 @@ const trip = () =>
 async function addSnacks(user: ReturnType<typeof userEvent.setup>, form: HTMLElement) {
   await user.type(within(form).getByRole('textbox', { name: 'What it was for' }), 'Snacks');
   await user.type(within(form).getByRole('textbox', { name: 'Amount' }), '16');
+  // On a phone the keypad is where Add item goes, until Done
+  const done = within(form).queryByRole('button', { name: 'Done' });
+  if (done) await user.click(done);
   await user.click(within(form).getByRole('button', { name: /^(Add|Add item)$/ }));
 }
 

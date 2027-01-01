@@ -1,13 +1,15 @@
 .root {
   display: flex;
   flex-direction: column;
+  padding: 16px 0 18px;
+  border-bottom: 1px solid var(--sf-divider);
 }
 
 .labelRow {
   display: flex;
-  align-items: baseline;
+  align-items: flex-start;
   justify-content: space-between;
-  margin-bottom: 6px;
+  margin-bottom: 10px;
 }
 
 .label {
@@ -18,7 +20,7 @@
 .all {
   font-size: 14px;
   color: var(--sf-accent);
-  padding: 4px 0 4px 12px;
+  padding: 8px 0 8px 16px;
 }
 
 /* Equally / By shares / Exact */
@@ -51,6 +53,28 @@
 .modeLabel.modeLabel[data-active] {
   color: var(--sf-text);
   font-weight: 500;
+}
+
+/* Equally: everyone as a chip, in or out */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  min-height: 40px;
+  padding: 0 14px 0 7px;
+  border: 1px solid color-mix(in srgb, var(--sf-accent) 55%, transparent);
+  border-radius: 999px;
+}
+
+.chip[data-off] {
+  border: 1px dashed var(--sf-border);
 }
 
 /* One ringed list, with dividers inset on both sides */
@@ -92,7 +116,7 @@
   display: inline-flex;
 }
 
-.row[data-off] .avatar {
+[data-off] > .avatar {
   opacity: 0.45;
 }
 
@@ -100,8 +124,8 @@
   position: absolute;
   right: -3px;
   bottom: -3px;
-  width: 15px;
-  height: 15px;
+  width: 14px;
+  height: 14px;
   border-radius: 999px;
   display: inline-flex;
   align-items: center;
@@ -120,14 +144,9 @@
   font-size: 15px;
 }
 
-.row[data-off] .name {
-  color: var(--sf-text-muted);
-}
-
-.part {
-  font-family: var(--sf-font-num);
-  font-size: 15px;
-  font-variant-numeric: tabular-nums;
+/* Left out: their name fades, its own colour included */
+[data-off] > .name {
+  opacity: 0.55;
 }
 
 .notIn {
@@ -153,14 +172,32 @@
 }
 
 .exact {
-  width: 104px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 128px;
+  height: 40px;
+  padding: 0 10px;
+  border: 1px solid var(--sf-border);
+  border-radius: 9px;
+}
+
+.exact:focus-within {
+  border-color: var(--sf-accent);
 }
 
 .exact input {
-  height: 36px;
-  min-height: 36px;
+  /* Clear of the keypad when it's brought into view */
+  scroll-margin: 24px;
+  flex: 1;
+  width: 0;
+  background: transparent;
+  border: 0;
+  outline: none;
+  color: var(--sf-text);
   text-align: right;
   font-family: var(--sf-font-num);
+  font-size: 16px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -170,8 +207,8 @@
 }
 
 .summary {
-  margin-top: 10px;
-  font-size: 12px;
+  margin-top: 2px;
+  font-size: 13px;
   color: var(--sf-text-muted);
 }
 

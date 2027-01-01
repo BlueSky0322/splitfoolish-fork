@@ -44,3 +44,11 @@
   font-size: 13px;
   color: var(--sf-text-muted);
 }
+
+/* In a row of the phone's item form: in line with the other rows' values */
+.rowButton.rowButton {
+  justify-self: start;
+  height: 44px;
+  padding: 0;
+  font-size: 15px;
+}

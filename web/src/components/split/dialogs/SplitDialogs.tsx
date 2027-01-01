@@ -136,6 +136,7 @@ const SplitDialogs = ({ dialog, deleteItems, onShowItems }: SplitDialogsProps) =
           />
         }
         width={520}
+        tall
       >
         {editing ? (
           <ItemForm
