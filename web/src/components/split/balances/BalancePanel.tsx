@@ -9,7 +9,7 @@ import {
   QrCode,
   ShareNetwork,
 } from '@phosphor-icons/react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { Person } from '@shared/types';
 import { formatMoney } from '../../../utils/money';
 import { isQr, methodName } from '../../../utils/payment-labels';
@@ -19,6 +19,7 @@ import Spending from './Spending';
 import TransferRow from './TransferRow';
 import { PaymentRow } from '../payments/PaymentRow';
 import { deletePayment } from '../payments/delete-payment';
+import { useRoomBelow } from '../../../hooks/useRoomBelow';
 import { navigate, splitAddress } from '../../../hooks/useRoute';
 import { HeroSkeleton, PanelSkeleton } from '../layout/SplitSkeletons';
 import classes from './Balances.module.css';
@@ -150,12 +151,16 @@ function PayLine({
 const ROUTE_HELP =
   'Pick someone to collect and pay out for the group. Everyone then pays, or is paid by, just that person.';
 
-/**
- * The balances and who pays whom. variant 'sheet' is Settle up on phones: larger rows
- * and no outer card.
- */
 /** How many of the latest payments Settle up shows; the rest are on the Payments page */
 const LATEST_PAYMENTS = 3;
+/** Left under the computer's panel, as it has above it when the page is scrolled */
+const PANEL_MARGIN_PX = 28;
+
+/**
+ * The balances and who pays whom. variant 'panel' is the card beside the items on a
+ * computer, which scrolls by itself; 'sheet' is Settle up on phones: larger rows and no
+ * outer card.
+ */
 
 const BalancePanel = ({ variant = 'panel' }: { variant?: 'panel' | 'sheet' }) => {
   const { splitId, totals, currency, me, distributorId, meta, status, openDialog } = useSplitPage();
@@ -173,6 +178,9 @@ const BalancePanel = ({ variant = 'panel' }: { variant?: 'panel' | 'sheet' }) =>
   const isSheet = variant === 'sheet';
   // The sheet keeps balances and routing, and the spending chart, on views of their own
   const [view, setView] = useState<'transfers' | 'balances' | 'spending'>('transfers');
+  const loading = meta == null && status === 'loading';
+  const panel = useRef<HTMLDivElement>(null);
+  useRoomBelow(panel, PANEL_MARGIN_PX, !isSheet && !loading);
 
   const bars = people.length > 0 && totals.hasItems && (
     <section className={classes.panelSection}>
@@ -210,7 +218,7 @@ const BalancePanel = ({ variant = 'panel' }: { variant?: 'panel' | 'sheet' }) =>
     />
   );
 
-  if (meta == null && status === 'loading') {
+  if (loading) {
     return (
       <div className={variant === 'panel' ? classes.panel : classes.sheetPanel}>
         {variant === 'panel' && (
@@ -250,7 +258,10 @@ const BalancePanel = ({ variant = 'panel' }: { variant?: 'panel' | 'sheet' }) =>
   }
 
   return (
-    <div className={variant === 'panel' ? classes.panel : classes.sheetPanel}>
+    <div
+      ref={panel}
+      className={isSheet ? classes.sheetPanel : classes.panel}
+    >
       {variant === 'panel' && (
         <>
           <BalanceHero size={42} />
@@ -267,6 +278,8 @@ const BalancePanel = ({ variant = 'panel' }: { variant?: 'panel' | 'sheet' }) =>
             </div>
           )}
           <hr className="sf-rule" />
+          {/* Where it went, then how to settle it */}
+          {spending}
         </>
       )}
 
@@ -384,7 +397,6 @@ const BalancePanel = ({ variant = 'panel' }: { variant?: 'panel' | 'sheet' }) =>
       ) : (
         <>
           {bars}
-          {spending}
           {route}
         </>
       )}
