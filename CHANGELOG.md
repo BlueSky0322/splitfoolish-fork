@@ -12,6 +12,11 @@ For agents:
 - Never invent references, versions or dates.
 -->
 
+## 2027-01-01
+
+- Added: a calculator keypad for amounts on phones, with the split's currencies a tap away [#178]
+- Changed: the phone item form is one line per field, with Save or the keypad always in reach [#178]
+
 ## 2026-11-06
 
 - Changed: the changelog lists changes by date, one line each [#177]
@@ -346,3 +351,4 @@ For agents:
 [#175]: https://github.com/BlueSky0322/splitfoolish-fork/pull/175
 [#176]: https://github.com/BlueSky0322/splitfoolish-fork/pull/176
 [#177]: https://github.com/BlueSky0322/splitfoolish-fork/pull/177
+[#178]: https://github.com/BlueSky0322/splitfoolish-fork/pull/178

@@ -1069,7 +1069,7 @@ describe('the split page', () => {
 
     // Tapping someone leaves them out
     await user.click(within(sheet).getByRole('checkbox', { name: 'Ann' }));
-    expect(within(sheet).getByText('Not in')).toBeTruthy();
+    expect(within(sheet).getByRole('checkbox', { name: 'Ann' }).ariaChecked).toBe('false');
     expect(within(sheet).getByText('1 of 2 people, RM 50.00 each')).toBeTruthy();
 
     // Exact amounts that don't add up yet can't be added

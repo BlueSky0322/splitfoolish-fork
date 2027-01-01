@@ -132,6 +132,14 @@ it current.
   `openDialog({ kind: 'add', day })`), and an edit to another day keeps its time of day
   (`updateItem(id, input, { day })` queues the date before the edit, so the server
   converts on the new day) ([utils/date-input.ts](../web/src/utils/date-input.ts)).
+- Phones have their own shape of the item form: a sheet as tall as the screen allows
+  (`tall` on ResponsiveDialog), one field to a line, and a footer that stays. Amounts
+  (the item's, and each person's in Exact) are typed on the app's own
+  [Keypad](../web/src/components/ui/Keypad.tsx), a calculator with the split's used
+  currencies above it, in the main button's place while one has the focus:
+  [useKeypad](../web/src/hooks/useKeypad.ts) ties it to the inputs (Back puts it away
+  first, and leaving an input works its sum out) and
+  [utils/keypad.ts](../web/src/utils/keypad.ts) says what each key does.
 - Notes: web addresses open as links, shown short ("example.com/menu",
   [LinkedText](../web/src/components/ui/LinkedText.tsx)), and a Google Maps link reads as
   the place it names, with a pin (`MapsLinkName` and `MapsLinkLabel`,

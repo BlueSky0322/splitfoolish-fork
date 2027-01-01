@@ -184,13 +184,70 @@
   color: var(--sf-negative);
 }
 
-/* Phones (10c): the amount in a box with its currency as a button */
+/* Phones: the form fills the sheet. Its fields scroll, over a footer that stays: Save,
+   or the keypad while an amount is being typed. */
+.form[data-phone] {
+  height: 100%;
+  gap: 0;
+}
+
+.fields {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 20px 24px;
+}
+
+/* One field to a line: its label on the left, and the value, with anything said about it
+   under that, on the right */
+.row {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  column-gap: 12px;
+  align-items: center;
+  min-height: 52px;
+  border-bottom: 1px solid var(--sf-divider);
+}
+
+.row > * {
+  grid-column: 2;
+}
+
+.row > :first-child {
+  grid-column: 1;
+  grid-row: 1;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--sf-text-muted);
+}
+
+.row:focus-within {
+  border-bottom-color: var(--sf-accent);
+}
+
+/* 16px, or iPhones zoom in on the field */
+.row :global(.mantine-Input-input) {
+  min-height: 51px;
+  font-size: 16px;
+}
+
+.row textarea:global(.mantine-Input-input) {
+  padding: 14px 0;
+  line-height: 23px;
+}
+
+.row :global(.mantine-InputWrapper-description),
+.row :global(.mantine-InputWrapper-error) {
+  margin: -6px 0 10px;
+}
+
+/* The amount, across the whole line */
 .form[data-phone] .amount {
   align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
-  border: 1px solid var(--sf-border);
-  border-radius: 14px;
+  gap: 12px;
+  padding: 4px 0 10px;
 }
 
 .form[data-phone] .amount:focus-within {
@@ -198,41 +255,105 @@
 }
 
 .form[data-phone] .currency {
-  width: 74px;
+  width: 72px;
 }
 
 .form[data-phone] .currency :global(.mantine-Select-input) {
   height: 44px;
   padding: 0 22px 0 10px;
   border-radius: 10px;
-  font-size: 15px;
+  /* 16px, or iPhones zoom in on it */
+  font-size: 16px;
   font-weight: 500;
   color: var(--sf-text);
   background: color-mix(in srgb, var(--sf-text) 6%, transparent);
 }
 
 .form[data-phone] .amountInput {
-  font-size: 32px;
+  width: 0;
+  font-size: 34px;
+  /* The line under it says it has the focus */
+  outline: none;
+}
+
+.form[data-phone] .error {
+  padding-top: 6px;
+}
+
+/* What an amount in another currency comes to, on a line of its own */
+.rate {
+  padding: 18px 0 10px;
+  border-bottom: 1px solid var(--sf-divider);
+}
+
+/* 16px, or iPhones zoom in on a typed rate */
+.rate input {
+  font-size: 16px;
+}
+
+.photosRow {
+  padding: 12px 0;
+}
+
+/* Who paid: one line to scroll, out to the screen's edge */
+.form[data-phone] .pills {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin-right: -20px;
+  padding: 6px 20px 6px 0;
 }
 
 .form[data-phone] .pill {
+  flex: none;
   min-height: 40px;
   padding-right: 14px;
 }
 
-/* The main button stays at the bottom of the sheet however long the form gets */
+.form[data-phone] .links {
+  margin: 10px 0;
+}
+
+/* The currencies this split has used, above the keypad */
+.currencies {
+  display: flex;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.currencyTab {
+  flex: none;
+  min-width: 68px;
+  height: 42px;
+  padding: 0 14px;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--sf-text-muted);
+}
+
+.currencyTab[data-selected] {
+  background: var(--sf-accent-tint);
+  color: var(--sf-text);
+  box-shadow: inset 0 -2px 0 var(--sf-accent);
+}
+
+/* The main button, under the fields however long they get */
 .mainAction {
-  position: sticky;
-  bottom: 0;
-  z-index: 1;
-  margin: 0 -20px -20px;
-  padding: 12px 20px 16px;
+  padding: 12px 20px calc(16px + var(--sf-safe-bottom));
   background: var(--sf-surface);
   border-top: 1px solid var(--sf-divider);
 }
 
 .mainAction :global(.mantine-Button-root) {
   height: 52px;
+}
+
+/* Asked before deleting, where the main button was */
+.form[data-phone] .actions {
+  position: static;
+  margin: 0;
+  padding: 12px 20px calc(16px + var(--sf-safe-bottom));
 }
 
 /* A new item added from a day's heading: the date it goes on, picked out */

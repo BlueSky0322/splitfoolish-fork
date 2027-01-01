@@ -26,3 +26,23 @@
   border-color: var(--sf-accent);
   box-shadow: 0 0 0 1px var(--sf-accent);
 }
+
+/* In a row of the phone's item form */
+.rowInput {
+  padding-right: 92px;
+}
+
+.rowHighlighted {
+  color: var(--sf-accent);
+}
+
+.rowSection.rowSection {
+  width: auto;
+}
+
+.jump {
+  height: 44px;
+  padding-left: 12px;
+  font-size: 14px;
+  color: var(--sf-accent);
+}

@@ -16,6 +16,11 @@ interface ResponsiveDialogProps {
   onBack?: () => boolean | void;
   /** Phones: a card clear of the screen's edges, for a short question */
   floating?: boolean;
+  /**
+   * Phones: as tall as the screen allows, and the content fills it, so a form scrolls its
+   * fields itself and keeps its own footer at the bottom
+   */
+  tall?: boolean;
 }
 
 // One form, two shapes: a bottom sheet on phones and a centred dialog elsewhere
@@ -27,6 +32,7 @@ const ResponsiveDialog = ({
   width = 440,
   onBack,
   floating,
+  tall,
 }: ResponsiveDialogProps) => {
   const isMobile = useIsMobile();
   // Back closes the sheet, rather than leaving the page under it
@@ -51,7 +57,9 @@ const ResponsiveDialog = ({
           </span>
         }
         classNames={{
-          content: floating ? `${classes.sheet} ${classes.floating}` : classes.sheet,
+          content: [classes.sheet, floating && classes.floating, tall && classes.tall]
+            .filter(Boolean)
+            .join(' '),
           header: classes.sheetHeader,
           title: classes.sheetTitle,
           body: classes.sheetBody,
