@@ -1,8 +1,6 @@
 import { ActionIcon, Button, Menu, Title, Tooltip, UnstyledButton } from '@mantine/core';
 import {
-  ArrowsInLineVertical,
   ArrowsLeftRight,
-  ArrowsOutLineVertical,
   CaretDown,
   CheckSquare,
   DotsThreeOutline,
@@ -19,6 +17,7 @@ import { useSplitState } from '../../../split/SplitStateContext';
 import { currencySymbol } from '../../../utils/money';
 import ErrorBoundary from '../../ui/ErrorBoundary';
 import Key from '../../ui/Key';
+import { CollapseAllButton } from '../items/CollapseAllButton';
 import { SearchButton, SearchField } from '../items/ItemSearch';
 import { DesktopSelectionBar } from '../items/ItemSelection';
 import SplitAvatar from '../../common/SplitAvatar';
@@ -98,6 +97,7 @@ const DesktopSplitLayout = ({
   useHotkeys([
     ['n', page(() => canAdd && openDialog({ kind: 'add' }))],
     ['/', page(() => onItems && state.items.length > 0 && parts.search.start())],
+    ['c', page(() => onItems && parts.collapseAll?.run())],
     ['i', page(() => loaded && showTab('items'))],
     ['p', page(() => loaded && showTab('photos'))],
     ['s', page(() => canShare && openDialog({ kind: 'members' }))],
@@ -321,23 +321,6 @@ const DesktopSplitLayout = ({
                           {GROUP_LABELS[g]}
                         </Menu.Item>
                       ))}
-                      {parts.collapseAll && (
-                        <>
-                          <Menu.Divider />
-                          <Menu.Item
-                            leftSection={
-                              parts.collapseAll.collapsed ? (
-                                <ArrowsOutLineVertical size={14} />
-                              ) : (
-                                <ArrowsInLineVertical size={14} />
-                              )
-                            }
-                            onClick={parts.collapseAll.run}
-                          >
-                            {parts.collapseAll.label}
-                          </Menu.Item>
-                        </>
-                      )}
                     </Menu.Dropdown>
                   </Menu>
                   <Menu
@@ -394,21 +377,38 @@ const DesktopSplitLayout = ({
                   </Menu>
                   {parts.filterChip}
                   <span className={classes.toolbarSpacer} />
-                  <SearchButton
-                    search={parts.search}
-                    size={30}
-                  />
                 </>
               )}
-              <Button
-                variant={selection.active ? 'light' : 'default'}
-                size="xs"
-                leftSection={<CheckSquare size={14} />}
-                onClick={selection.active ? selection.clear : selection.start}
-                aria-pressed={selection.active}
-              >
-                {selection.active ? 'Done' : 'Select'}
-              </Button>
+              {/* What to do with the items: one quiet set, apart from how they're shown */}
+              <div className={classes.toolbarActions}>
+                {!parts.search.open && (
+                  <>
+                    {parts.collapseAll && (
+                      <CollapseAllButton
+                        {...parts.collapseAll}
+                        size={32}
+                      />
+                    )}
+                    <SearchButton
+                      search={parts.search}
+                      size={32}
+                    />
+                  </>
+                )}
+                <ActionIcon
+                  variant={selection.active ? 'light' : 'subtle'}
+                  color={selection.active ? undefined : 'gray'}
+                  size={32}
+                  title={selection.active ? 'Done' : 'Select items'}
+                  aria-label={selection.active ? 'Done' : 'Select'}
+                  aria-keyshortcuts="X"
+                  aria-pressed={selection.active}
+                  onClick={selection.active ? selection.clear : selection.start}
+                >
+                  <CheckSquare size={16} />
+                </ActionIcon>
+              </div>
+              <span className={classes.toolbarDivider} />
               {parts.viewToggle}
             </div>
           )}

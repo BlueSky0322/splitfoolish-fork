@@ -7,9 +7,10 @@ import classes from './ItemSearch.module.css';
 /** Starts a search, in the toolbar over the items */
 export const SearchButton = ({ search, size }: { search: ItemSearchState; size: number }) => (
   <ActionIcon
-    variant="default"
+    variant="subtle"
+    color="gray"
     size={size}
-    radius={size > 30 ? 'xl' : 'sm'}
+    title="Search items"
     aria-label="Search items"
     aria-keyshortcuts="/"
     onClick={search.start}

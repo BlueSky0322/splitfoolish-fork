@@ -683,13 +683,13 @@ describe('the split page', () => {
       spending.compareDocumentPosition(settling) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     // No taller than the window leaves room for, so its end never waits for the page's
-    const card = settling.parentElement!;
-    expect(card.style.maxHeight).toBe(`${window.innerHeight - 28}px`);
+    const summary = settling.parentElement!;
+    expect(summary.style.maxHeight).toBe(`${window.innerHeight}px`);
     act(() => {
       vi.stubGlobal('innerHeight', 500);
       window.dispatchEvent(new Event('resize'));
     });
-    await waitFor(() => expect(card.style.maxHeight).toBe('472px'));
+    await waitFor(() => expect(summary.style.maxHeight).toBe('500px'));
   });
 
   test('Settle up shows where the money went, by category or by person, and a slice opens in detail', async () => {
@@ -995,8 +995,6 @@ describe('the split page', () => {
       'By month',
       'By payer',
       'By category',
-      // and folding every group, under the choices
-      'Collapse all',
     ]);
     await user.click(screen.getByRole('menuitem', { name: 'No grouping' }));
     await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());

@@ -213,6 +213,7 @@ const SplitScreen = ({
   const viewToggle = (
     <SegmentedControl
       size="xs"
+      classNames={{ root: classes.viewToggle, indicator: classes.viewToggleChosen }}
       value={prefs.view}
       onChange={(v) => setPref({ view: v as ViewPrefs['view'] })}
       data={[
@@ -341,7 +342,6 @@ const SplitScreen = ({
     collapseAll:
       canCollapse && groups.length > 1
         ? {
-            label: allCollapsed ? 'Expand all' : 'Collapse all',
             collapsed: allCollapsed,
             run: () =>
               collapsing.fold(

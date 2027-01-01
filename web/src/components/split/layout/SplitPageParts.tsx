@@ -17,6 +17,7 @@ import { otherCurrencyCount } from '../../../split/derive';
 import { useSplitState } from '../../../split/SplitStateContext';
 import { navigate, splitAddress } from '../../../hooks/useRoute';
 import { plural } from '../../../utils/text';
+import type { CollapseAll } from '../items/CollapseAllButton';
 import type { ItemSearchState } from '../items/useItemSearch';
 import type { SelectionBarProps } from '../items/ItemSelection';
 import Skeleton from '../../ui/Skeleton';
@@ -43,7 +44,7 @@ export interface SplitPageParts {
   /** How many a search found, and what they come to */
   found: ReactNode;
   /** Folds every group into its card, or opens them all; null when there's nothing to */
-  collapseAll: { label: string; collapsed: boolean; run: () => void } | null;
+  collapseAll: CollapseAll | null;
   dialogs: ReactNode;
 }
 

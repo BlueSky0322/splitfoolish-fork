@@ -154,13 +154,10 @@ const ROUTE_HELP =
 
 /** How many of the latest payments Settle up shows; the rest are on the Payments page */
 const LATEST_PAYMENTS = 3;
-/** Left under the computer's panel, as it has above it when the page is scrolled */
-const PANEL_MARGIN_PX = 28;
 
 /**
- * The balances and who pays whom. variant 'panel' is the card beside the items on a
- * computer, which scrolls by itself; 'sheet' is Settle up on phones: larger rows and no
- * outer card.
+ * The balances and who pays whom. variant 'panel' is the column beside the items on a
+ * computer, which scrolls by itself; 'sheet' is Settle up on phones, with larger rows.
  */
 const BalancePanel = ({ variant = 'panel' }: { variant?: 'panel' | 'sheet' }) => {
   const { splitId, totals, currency, me, distributorId, meta, status, openDialog } = useSplitPage();
@@ -180,7 +177,7 @@ const BalancePanel = ({ variant = 'panel' }: { variant?: 'panel' | 'sheet' }) =>
   const [view, setView] = useState<'transfers' | 'balances' | 'spending'>('transfers');
   const loading = meta == null && status === 'loading';
   const panel = useRef<HTMLDivElement>(null);
-  useRoomBelow(panel, PANEL_MARGIN_PX, !isSheet && !loading);
+  useRoomBelow(panel, !isSheet && !loading);
 
   const bars = people.length > 0 && totals.hasItems && (
     <section className={classes.panelSection}>
