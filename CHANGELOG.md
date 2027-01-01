@@ -14,6 +14,7 @@ For agents:
 
 ## 2027-01-01
 
+- Changed: tidier payment rows, and a button instead of a menu where there is one action [#186]
 - Changed: Pay for someone is a switch you can turn off again, in tidier Who pays who rows [#185]
 - Added: a button (or C on a computer) to collapse or expand every day at once [#184]
 - Changed: the summary beside the items sits on the page, without a box around it [#184]
@@ -368,3 +369,4 @@ For agents:
 [#182]: https://github.com/BlueSky0322/splitfoolish-fork/pull/182
 [#184]: https://github.com/BlueSky0322/splitfoolish-fork/pull/184
 [#185]: https://github.com/BlueSky0322/splitfoolish-fork/pull/185
+[#186]: https://github.com/BlueSky0322/splitfoolish-fork/pull/186
