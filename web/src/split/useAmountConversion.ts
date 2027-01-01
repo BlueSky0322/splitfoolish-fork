@@ -127,3 +127,5 @@ export function useAmountConversion({
     view,
   };
 }
+
+export type AmountConversion = ReturnType<typeof useAmountConversion>;

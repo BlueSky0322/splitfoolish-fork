@@ -237,6 +237,7 @@ const SplitDialogs = ({ dialog, deleteItems, onShowItems }: SplitDialogsProps) =
         onClose={close}
         title={dialog?.kind === 'payment' && dialog.payment ? 'Edit payment' : 'Record payment'}
         width={440}
+        tall
       >
         {dialog?.kind === 'payment' && (
           <PaymentForm

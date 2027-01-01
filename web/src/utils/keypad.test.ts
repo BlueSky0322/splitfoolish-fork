@@ -60,6 +60,8 @@ describe('the keypad', () => {
       start: 1,
       end: 1,
     });
+    // An operator goes on from the amount selected, rather than replacing it
+    expect(pressKey({ text: '100', start: 0, end: 3 }, '×').text).toBe('100×');
     // The number it's in already has a point, past the caret
     expect(pressKey({ text: '1.5', start: 1, end: 1 }, '.').text).toBe('1.5');
   });

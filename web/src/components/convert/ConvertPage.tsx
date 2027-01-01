@@ -21,6 +21,7 @@ import {
 import { useEffect, useState } from 'react';
 import { COMMON_CURRENCIES, convertCents, isCurrency, toCents } from '@shared/rates';
 import { useIsDesktop, useIsMobile } from '../../hooks/useBreakpoints';
+import { useKeypad } from '../../hooks/useKeypad';
 import { useMySplits } from '../../my-splits/useMySplits';
 import { navigate } from '../../hooks/useRoute';
 import { useProfile } from '../../profile/ProfileContext';
@@ -28,6 +29,7 @@ import { formatAmount, formatMoney, homeCurrency, listCurrencies } from '../../u
 import type { CurrencyOption } from '../../utils/money';
 import { SOURCE_LABELS, describeRate, describeWhen } from '../../utils/rate-labels';
 import CurrencySelect from '../ui/CurrencySelect';
+import Keypad from '../ui/Keypad';
 import ResponsiveDialog from '../ui/ResponsiveDialog';
 import SplitAvatar from '../common/SplitAvatar';
 import Skeleton from '../ui/Skeleton';
@@ -36,6 +38,8 @@ import { type SplitSummary } from '@shared/api';
 import { showError } from '../../utils/notify';
 import { useRate } from '../../hooks/useRate';
 import { useSelectOnFocus } from '../../hooks/useSelectOnFocus';
+import { isSum, sumSoFar } from '../../utils/keypad';
+import { evaluateSum } from '../../utils/math';
 import { quietly } from '../../utils/quietly';
 
 const RECENT_KEY = 'sf-convert-recent';
@@ -61,6 +65,12 @@ const readAmount = (text: string) => {
   if (cleaned === '' || !/^\d*\.?\d*$/.test(cleaned)) return null;
   const n = Number(cleaned);
   return Number.isFinite(n) ? n : null;
+};
+
+/** The same, or a sum from the phone's keypad: "12.50×3+", while it's being typed too */
+const readSum = (text: string) => {
+  const value = evaluateSum(sumSoFar(text.replace(/,/g, '')));
+  return value == null || value < 0 ? null : value;
 };
 
 /** Picks a currency on a phone: suggestions first, then every currency, searchable */
@@ -195,7 +205,10 @@ const ConvertPage = () => {
   const [amountText, setAmountText] = useState('100');
   const selectOnFocus = useSelectOnFocus();
   const [splitId, setSplitId] = useState<string | null>(null);
-  const amount = readAmount(amountText);
+  // Phones type it on the app's own keypad, a calculator, over the bottom of the page
+  const keypad = useKeypad();
+  const keypadInput = keypad.inputProps('amount', setAmountText);
+  const amount = isMobile ? readSum(amountText) : readAmount(amountText);
 
   const rate = useRate(from, to);
 
@@ -365,7 +378,12 @@ const ConvertPage = () => {
         {/* Two rows, like a calculator: what you have on top, what it comes to below */}
         <div className={classes.converter}>
           <label className={classes.side}>
-            <span className={classes.sideLabel}>From</span>
+            <span className={classes.sideLabel}>
+              From
+              {isMobile && amount != null && isSum(amountText) && (
+                <span className={classes.sum}>= {formatAmount(toCents(amount), from)}</span>
+              )}
+            </span>
             <span className={classes.sideRow}>
               {pill('from', from)}
               <input
@@ -375,6 +393,17 @@ const ConvertPage = () => {
                 value={amountText}
                 onChange={(e) => setAmountText(e.target.value)}
                 {...selectOnFocus}
+                {...(isMobile && {
+                  ...keypadInput,
+                  onFocus: (e) => {
+                    selectOnFocus.onFocus(e);
+                    keypadInput.onFocus(e);
+                  },
+                  onBlur: (e) => {
+                    selectOnFocus.onBlur();
+                    keypadInput.onBlur(e);
+                  },
+                })}
                 aria-label="Amount"
                 aria-invalid={amount == null && amountText.trim() !== ''}
               />
@@ -452,6 +481,15 @@ const ConvertPage = () => {
             Add as item
           </Button>
         </div>
+
+        {isMobile && keypad.field != null && (
+          <div className={classes.keypad}>
+            <Keypad
+              {...keypad.padProps}
+              onDone={keypad.close}
+            />
+          </div>
+        )}
 
         <CurrencySheet
           opened={picking === 'from' || picking === 'to'}
