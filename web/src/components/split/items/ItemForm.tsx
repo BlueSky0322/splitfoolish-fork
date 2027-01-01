@@ -32,7 +32,6 @@ import type { SplitItem } from '../../../split/state';
 import { useSplitState } from '../../../split/SplitStateContext';
 import { useSplitPage } from '../SplitPageContext';
 import { CATEGORIES, OTHER, categoryKey } from '../../../split/categories';
-import { otherCurrencies } from '../../../split/derive';
 import { ITEM_NAMES_KEY, suggestNames } from '../../../split/item-names';
 import { currencySymbol, formatMoney } from '../../../utils/money';
 import {
@@ -42,8 +41,11 @@ import {
   keepTimeOf,
   toDateInput,
 } from '../../../utils/date-input';
+import { AmountKeypad } from '../forms/AmountKeypad';
 import { ConversionRow } from '../forms/ConversionRow';
 import { DayField } from '../forms/DayField';
+import { AMOUNT, PhoneAmount } from '../forms/PhoneAmount';
+import phone from '../forms/PhoneForm.module.css';
 import { PlaceField } from '../forms/PlaceField';
 import { type Place, toPlace } from '@shared/places';
 import type { Position } from '../../../utils/here';
@@ -54,7 +56,6 @@ import { useKeypad } from '../../../hooks/useKeypad';
 import PhotoStrip from '../photos/PhotoStrip';
 import CurrencySelect from '../../ui/CurrencySelect';
 import { DialogHeaderSlot } from '../../ui/dialog-header';
-import Keypad from '../../ui/Keypad';
 import PersonAvatar, { PersonName } from '../PersonAvatar';
 import SplitBetween from './SplitBetween';
 import classes from './ItemForm.module.css';
@@ -113,7 +114,7 @@ const ItemForm = ({
   onDirtyChange,
 }: ItemFormProps) => {
   const { splitId, currency, me, photos: splitPhotos, canRemovePhoto } = useSplitPage();
-  const { people, items } = useSplitState().state;
+  const { people } = useSplitState().state;
   // Receipt photos are added to a saved item straight away; a new item's wait until it's added
   const photos = item ? splitPhotos.photosOf(item.id) : [];
   const queued = item ? splitPhotos.queuedOf(item.id) : [];
@@ -234,7 +235,6 @@ const ItemForm = ({
   });
   // Phones type amounts on the app's own keypad, a calculator, docked where Save is
   const keypad = useKeypad();
-  const amountInput = useRef<HTMLInputElement>(null);
   const nameInput = useRef<HTMLInputElement>(null);
   const { expression, setExpression, entryCurrency, setEntryCurrency, foreign } = conversion;
   const { ownRateChosen, ownRate, enteredCents, rate, costCents } = conversion;
@@ -244,10 +244,6 @@ const ItemForm = ({
     queryFn: async () => (await api.listItemNames()).names,
     staleTime: 5 * 60 * 1000,
   });
-  // The currencies this split's items were paid in, a tap away above the keypad
-  const [usedCurrencies] = useState(() => [
-    ...new Set([currency, entryCurrency, ...otherCurrencies(items)]),
-  ]);
   const suggestions = suggestNames(pastNames.data ?? [], name);
   const [tried, setTried] = useState(false);
 
@@ -407,8 +403,8 @@ const ItemForm = ({
     </Menu>
   );
 
-  // Phones: each field is a row, its label on the left (ItemForm.module.css)
-  const row = isMobile ? classes.row : undefined;
+  // Phones: each field is a row, its label on the left
+  const row = isMobile ? phone.row : undefined;
   const bare = isMobile ? 'unstyled' : 'default';
 
   const categorySelect = (
@@ -430,38 +426,42 @@ const ItemForm = ({
 
   const fields = (
     <>
-      <div className={classes.amount}>
-        <CurrencySelect
-          aria-label="Currency"
-          className={classes.currency}
-          first={[currency]}
-          value={entryCurrency}
-          onChange={(code) => {
-            setEntryCurrency(code);
-            // Phones go on to the amount, rather than leaving the keyboard up
-            if (isMobile) amountInput.current?.focus();
-          }}
-          variant="unstyled"
-          comboboxProps={{ withinPortal: false, width: 240, position: 'bottom-start' }}
+      {isMobile ? (
+        <PhoneAmount
+          conversion={conversion}
+          currency={currency}
+          keypad={keypad}
+          autoFocus={item == null}
         />
-        <input
-          ref={amountInput}
-          className={classes.amountInput}
-          value={expression}
-          onChange={(e) => setExpression(e.target.value)}
-          placeholder="0.00"
-          aria-label="Amount"
-          data-autofocus={item ? undefined : true}
-          autoComplete="off"
-          {...(isMobile ? keypad.inputProps('amount', setExpression) : { inputMode: 'decimal' })}
-        />
-        {cost != null && isSum(expression) && (
-          <span className={classes.evaluated}>= {(toCents(cost) / 100).toFixed(2)}</span>
-        )}
-      </div>
+      ) : (
+        <div className={classes.amount}>
+          <CurrencySelect
+            aria-label="Currency"
+            className={classes.currency}
+            first={[currency]}
+            value={entryCurrency}
+            onChange={setEntryCurrency}
+            variant="unstyled"
+            comboboxProps={{ withinPortal: false, width: 240, position: 'bottom-start' }}
+          />
+          <input
+            className={classes.amountInput}
+            value={expression}
+            onChange={(e) => setExpression(e.target.value)}
+            placeholder="0.00"
+            aria-label="Amount"
+            data-autofocus={item ? undefined : true}
+            autoComplete="off"
+            inputMode="decimal"
+          />
+          {cost != null && isSum(expression) && (
+            <span className={classes.evaluated}>= {(toCents(cost) / 100).toFixed(2)}</span>
+          )}
+        </div>
+      )}
       {tried && problems.cost && <div className={classes.error}>{problems.cost}</div>}
       {foreign && (
-        <div className={isMobile ? classes.rate : undefined}>
+        <div className={isMobile ? phone.rate : undefined}>
           <ConversionRow
             {...conversion.view}
             rateError={tried ? problems.rate : null}
@@ -720,7 +720,7 @@ const ItemForm = ({
         </div>
       ) : headerSlot ? (
         // Phones: the main button at the bottom; Duplicate and Delete are on the item's own sheet
-        <div className={classes.mainAction}>
+        <div className={phone.mainAction}>
           <Button
             type="submit"
             size="lg"
@@ -760,41 +760,21 @@ const ItemForm = ({
     <form
       id={formId}
       onSubmit={submit}
-      className={classes.form}
+      className={isMobile ? phone.form : classes.form}
       data-phone={isMobile || undefined}
     >
-      {isMobile ? <div className={classes.fields}>{fields}</div> : fields}
+      {isMobile ? <div className={phone.fields}>{fields}</div> : fields}
       {isMobile && keypad.field != null ? (
-        <Keypad
-          {...keypad.padProps}
+        <AmountKeypad
+          keypad={keypad}
+          conversion={conversion}
           onDone={() => {
-            const next = keypad.field === 'amount' && name.trim() === '';
+            const next = keypad.field === AMOUNT && name.trim() === '';
             keypad.close();
             // A new item goes on to what it was for
             if (next) nameInput.current?.focus();
           }}
-        >
-          {keypad.field === 'amount' && usedCurrencies.length > 1 && (
-            <div
-              className={classes.currencies}
-              role="radiogroup"
-              aria-label="Currencies used in this split"
-            >
-              {usedCurrencies.map((code) => (
-                <UnstyledButton
-                  key={code}
-                  role="radio"
-                  aria-checked={code === entryCurrency}
-                  className={classes.currencyTab}
-                  data-selected={code === entryCurrency || undefined}
-                  onClick={() => setEntryCurrency(code)}
-                >
-                  {code}
-                </UnstyledButton>
-              ))}
-            </div>
-          )}
-        </Keypad>
+        />
       ) : (
         footer
       )}

@@ -11,7 +11,7 @@ import {
   splitDetail,
 } from '../../testing/app';
 
-// The phone's item form: amounts are typed on the app's own keypad, a calculator, which
+// The phone's item and payment forms: amounts are typed on the app's own keypad, a calculator, which
 // takes the main button's place at the bottom while one is being typed
 
 setupAppTests();
@@ -139,6 +139,51 @@ describe('the keypad for amounts on a phone', () => {
       splitMode: 'exact',
       exact: { me: 20, ann: 10 },
     });
+  });
+});
+
+describe('recording a payment on a phone', () => {
+  test('types the amount on the keypad, sums included, in a currency the split has used', async () => {
+    const server = fakeServer(trip());
+    server.rates.set('CNYMYR', 0.5);
+    renderApp(server, '/?s=trip&payments', { size: 'phone' });
+    const user = userEvent.setup();
+    const record = await screen.findByRole('button', { name: 'Record payment' });
+    await waitFor(() => expect(record).toHaveProperty('disabled', false));
+    await user.click(record);
+    const sheet = within(await screen.findByRole('dialog', { name: 'Record payment' }));
+    const keypad = within(await screen.findByRole('group', { name: 'Keypad' }));
+    for (const name of ['2', '0', 'Plus', '5', 'Multiply', '4']) {
+      await user.click(keypad.getByRole('button', { name }));
+    }
+    expect(sheet.getByText('= 40.00')).toBeTruthy();
+    await user.click(keypad.getByRole('radio', { name: 'CNY' }));
+    await user.click(keypad.getByRole('button', { name: 'Done' }));
+    expect(screen.queryByRole('group', { name: 'Keypad' })).toBeNull();
+    expect(sheet.getByRole('textbox', { name: 'Amount' })).toHaveProperty('value', '40');
+    expect(await sheet.findByText(/RM\s?20\.00/)).toBeTruthy();
+
+    await user.click(sheet.getByRole('button', { name: 'Record payment' }));
+    await waitFor(() => expect(server.splits.get('trip')!.payments).toHaveLength(1));
+    expect(server.splits.get('trip')!.payments[0].original).toMatchObject({
+      currency: 'CNY',
+      amount: 40,
+    });
+  });
+
+  test('Mark as paid comes with its amount, ready to record without the keypad', async () => {
+    const server = fakeServer(trip());
+    renderApp(server, '/?s=trip', { size: 'phone' });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('tab', { name: 'Settle up' }));
+    await user.click(await screen.findByRole('button', { name: 'Mark as paid' }));
+    const sheet = within(await screen.findByRole('dialog', { name: 'Record payment' }));
+    expect(sheet.getByRole('textbox', { name: 'Amount' })).toHaveProperty('value', '46.00');
+    expect(screen.queryByRole('group', { name: 'Keypad' })).toBeNull();
+    await user.click(sheet.getByRole('button', { name: 'Record payment' }));
+    await waitFor(() =>
+      expect(server.splits.get('trip')!.payments).toMatchObject([{ amount: 46 }]),
+    );
   });
 });
 

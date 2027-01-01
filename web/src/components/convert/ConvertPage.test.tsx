@@ -45,6 +45,28 @@ describe('Convert', () => {
     },
   );
 
+  test('on a phone, the amount is typed on the keypad, which goes on from it as a sum', async () => {
+    const server = fakeServer(splitDetail('trip'));
+    server.rates.set('USDMYR', 4.5);
+    renderApp(server, '/?convert', { size: 'phone' });
+    const user = userEvent.setup();
+    const amount = await screen.findByRole('textbox', { name: 'Amount' });
+    await user.click(amount);
+    const keypad = within(screen.getByRole('group', { name: 'Keypad' }));
+    const press = async (...names: string[]) => {
+      for (const name of names) await user.click(keypad.getByRole('button', { name }));
+    };
+    // It starts selected: a figure replaces it, and an operator goes on from it
+    await press('Plus', '2', '0');
+    expect(amount).toHaveProperty('value', '100+20');
+    expect(screen.getByText('= 120.00')).toBeTruthy();
+    expect(await screen.findByText('540.00')).toBeTruthy();
+    await press('Clear', '8', 'Multiply', '2', 'Done');
+    expect(amount).toHaveProperty('value', '16');
+    expect(await screen.findByText('72.00')).toBeTruthy();
+    expect(screen.queryByRole('group', { name: 'Keypad' })).toBeNull();
+  });
+
   test('says so when there is no rate', async () => {
     renderApp(fakeServer(), '/?convert');
     // After one retry

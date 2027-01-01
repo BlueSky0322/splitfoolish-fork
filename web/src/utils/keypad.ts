@@ -69,8 +69,9 @@ export function pressKey({ text, start, end }: Typing, key: KeypadKey): Typing {
   }
 
   if (OPERATOR.test(key)) {
-    // One operator at a time: another replaces it, and a sum starts with a number
-    const left = sumSoFar(before);
+    // One operator at a time: another replaces it, and a sum starts with a number. With
+    // something selected, such as the whole amount, it goes on from that.
+    const left = sumSoFar(text.slice(0, end));
     if (left === '') return { text, start, end };
     return at(left + key + after, left.length + 1);
   }

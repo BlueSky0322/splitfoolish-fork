@@ -181,6 +181,14 @@
   color: var(--sf-text-muted);
 }
 
+/* What the sum being typed comes to */
+.sum {
+  float: right;
+  font-family: var(--sf-font-num);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
 .sideRow {
   display: flex;
   align-items: center;
@@ -375,4 +383,13 @@
 /* The tabs below take the safe area */
 :global([data-tabs]) .mobileFooter {
   padding-bottom: 12px;
+}
+
+/* The keypad while the amount is being typed: over the footer and the bottom tabs */
+.keypad {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 170;
 }

@@ -5,6 +5,7 @@ import { fitsItemCents, isValidRate, toCents } from '@shared/rates';
 import { MAX_COST, MAX_NOTES_LENGTH } from '@shared/types';
 import type { PaymentInput } from '../../../api';
 import { useIsMobile } from '../../../hooks/useBreakpoints';
+import { useKeypad } from '../../../hooks/useKeypad';
 import type { SplitPayment } from '../../../split/state';
 import { useSplitState } from '../../../split/SplitStateContext';
 import { useAmountConversion } from '../../../split/useAmountConversion';
@@ -16,8 +17,11 @@ import {
   toDateInput,
 } from '../../../utils/date-input';
 import CurrencySelect from '../../ui/CurrencySelect';
+import { AmountKeypad } from '../forms/AmountKeypad';
 import { ConversionRow } from '../forms/ConversionRow';
 import { DayField } from '../forms/DayField';
+import { PhoneAmount } from '../forms/PhoneAmount';
+import phone from '../forms/PhoneForm.module.css';
 import type { PaymentPrefill } from '../SplitPageContext';
 import { useSplitPage } from '../SplitPageContext';
 import classes from './Payments.module.css';
@@ -76,7 +80,10 @@ const PaymentForm = ({
         : '',
     initialCurrency: currency,
     paidAt,
+    onKeypad: isMobile,
   });
+  // Phones type the amount on the app's own keypad, docked where the button is
+  const keypad = useKeypad();
   const { expression, setExpression, entryCurrency, setEntryCurrency, foreign } = conversion;
   const { ownRateChosen, ownRate, enteredCents, costCents: amountCents } = conversion;
 
@@ -129,30 +136,127 @@ const PaymentForm = ({
   // Inside a dialog, so screen readers can reach the options (the dialog hides other popups)
   const combobox = { withinPortal: false };
 
+  const row = isMobile ? phone.row : undefined;
+  const bare = isMobile ? 'unstyled' : 'default';
+  const whoPaid = (
+    <>
+      <Select
+        className={row}
+        variant={bare}
+        label="Who paid"
+        data={personOptions}
+        value={fromId}
+        onChange={setFromId}
+        allowDeselect={false}
+        comboboxProps={combobox}
+      />
+      <Select
+        className={row}
+        variant={bare}
+        label="Paid to"
+        data={personOptions}
+        value={toId}
+        onChange={setToId}
+        allowDeselect={false}
+        comboboxProps={combobox}
+      />
+    </>
+  );
+  const error = isMobile ? phone.error : classes.error;
+  const peopleError = tried && problems.people && <div className={error}>{problems.people}</div>;
+  const amountError = tried && problems.amount && <div className={error}>{problems.amount}</div>;
+  const rateRow = foreign && (
+    <ConversionRow
+      {...conversion.view}
+      rateError={tried ? problems.rate : null}
+      compact={isMobile}
+    />
+  );
+  const paidForItem = item && (
+    <div className={classes.forItem}>
+      <span>For {item.name}</span>
+      <ActionIcon
+        variant="subtle"
+        color="gray"
+        size={20}
+        aria-label="Not for an item"
+        onClick={() => setItemId(null)}
+      >
+        <X size={12} />
+      </ActionIcon>
+    </div>
+  );
+  const details = (
+    <>
+      <DayField
+        rowClassName={row}
+        value={dayText}
+        onChange={setDayText}
+        error={tried ? problems.day : undefined}
+      />
+      <Textarea
+        className={row}
+        variant={bare}
+        label="Notes"
+        placeholder="Optional"
+        value={notes}
+        onChange={(e) => setNotes(e.target.value)}
+        maxLength={MAX_NOTES_LENGTH}
+        autosize
+        minRows={1}
+      />
+    </>
+  );
+
+  if (isMobile) {
+    return (
+      <form
+        className={phone.form}
+        onSubmit={submit}
+      >
+        <div className={phone.fields}>
+          <PhoneAmount
+            conversion={conversion}
+            currency={currency}
+            keypad={keypad}
+            // One that comes with its amount (Mark as paid) is ready to record as it is
+            autoFocus={payment == null && prefill?.amountCents == null}
+          />
+          {amountError}
+          {rateRow && <div className={phone.rate}>{rateRow}</div>}
+          {whoPaid}
+          {peopleError}
+          {details}
+          {paidForItem && <div className={phone.rate}>{paidForItem}</div>}
+        </div>
+        {keypad.field != null ? (
+          <AmountKeypad
+            keypad={keypad}
+            conversion={conversion}
+            onDone={keypad.close}
+          />
+        ) : (
+          <div className={phone.mainAction}>
+            <Button
+              type="submit"
+              size="lg"
+              fullWidth
+            >
+              {payment ? 'Save' : 'Record payment'}
+            </Button>
+          </div>
+        )}
+      </form>
+    );
+  }
+
   return (
     <form
       className={classes.form}
       onSubmit={submit}
     >
-      <div className={classes.people}>
-        <Select
-          label="Who paid"
-          data={personOptions}
-          value={fromId}
-          onChange={setFromId}
-          allowDeselect={false}
-          comboboxProps={combobox}
-        />
-        <Select
-          label="Paid to"
-          data={personOptions}
-          value={toId}
-          onChange={setToId}
-          allowDeselect={false}
-          comboboxProps={combobox}
-        />
-      </div>
-      {tried && problems.people && <div className={classes.error}>{problems.people}</div>}
+      <div className={classes.people}>{whoPaid}</div>
+      {peopleError}
       <div className={classes.amountRow}>
         <CurrencySelect
           aria-label="Currency"
@@ -174,42 +278,10 @@ const PaymentForm = ({
           autoComplete="off"
         />
       </div>
-      {tried && problems.amount && <div className={classes.error}>{problems.amount}</div>}
-      {foreign && (
-        <ConversionRow
-          {...conversion.view}
-          rateError={tried ? problems.rate : null}
-          compact={isMobile}
-        />
-      )}
-      {item && (
-        <div className={classes.forItem}>
-          <span>For {item.name}</span>
-          <ActionIcon
-            variant="subtle"
-            color="gray"
-            size={20}
-            aria-label="Not for an item"
-            onClick={() => setItemId(null)}
-          >
-            <X size={12} />
-          </ActionIcon>
-        </div>
-      )}
-      <DayField
-        value={dayText}
-        onChange={setDayText}
-        error={tried ? problems.day : undefined}
-      />
-      <Textarea
-        label="Notes"
-        placeholder="Optional"
-        value={notes}
-        onChange={(e) => setNotes(e.target.value)}
-        maxLength={MAX_NOTES_LENGTH}
-        autosize
-        minRows={1}
-      />
+      {amountError}
+      {rateRow}
+      {paidForItem}
+      {details}
       <div className={classes.actions}>
         <Button
           variant="subtle"
