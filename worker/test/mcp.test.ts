@@ -4,7 +4,7 @@
 // the bill's own rules, and that retries never apply a change twice.
 
 import { createHash, randomBytes } from 'node:crypto';
-import { createServer } from 'node:http';
+import { createServer, request } from 'node:http';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { LATEST_PROTOCOL_VERSION } from '@modelcontextprotocol/sdk/types.js';
@@ -195,6 +195,51 @@ const rawCall = (token: string | null, body: unknown) =>
     body: JSON.stringify(body),
   });
 
+/** How long an unfinished upload waits for its answer: less than the Worker waits for the rest */
+const UNFINISHED_WAIT_MS = 10_000;
+
+/**
+ * Sends /mcp `size` bytes in pieces, without saying how much or that it's done, and answers
+ * with what comes back meanwhile. A Worker that waits for the rest never answers, which
+ * fails. Nothing is sent after the last byte it has to read, as fetch would go on doing:
+ * bytes arriving once it has answered reset the connection, and the answer is lost.
+ */
+const unfinishedUpload = (token: string, size: number) =>
+  new Promise<{ status?: number; data: unknown }>((done, fail) => {
+    const req = request(`${api.base}/mcp`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json',
+        'Accept': 'application/json, text/event-stream',
+        'Transfer-Encoding': 'chunked',
+      },
+      agent: false,
+    });
+    const late = setTimeout(
+      () => req.destroy(new Error(`No answer to ${size} bytes of an unfinished upload`)),
+      UNFINISHED_WAIT_MS,
+    );
+    req.on('close', () => clearTimeout(late));
+    req.on('error', fail);
+    req.on('response', (res) => {
+      let text = '';
+      res.setEncoding('utf8');
+      res.on('data', (part: string) => (text += part));
+      res.on('error', fail);
+      res.on('end', () => {
+        req.destroy();
+        try {
+          done({ status: res.statusCode, data: JSON.parse(text) });
+        } catch {
+          done({ status: res.statusCode, data: text });
+        }
+      });
+    });
+    const piece = Buffer.alloc(64 * 1024, ' ');
+    for (let left = size; left > 0; left -= piece.length) req.write(piece.subarray(0, left));
+  });
+
 /** A split owned by `owner` with Bob and Cat in its bill, and `members` sharing it */
 async function trip(owner: string, ...members: string[]) {
   const id = hex();
@@ -288,18 +333,15 @@ describe('signing in', () => {
 
   it('reads a request only so far, and answers one that is not JSON as ever', async () => {
     const { access } = await grant(person('alice'), [READ]);
-    const send = (body: BodyInit) =>
-      fetch(`${api.base}/mcp`, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${access}`,
-          'Content-Type': 'application/json',
-          'Accept': 'application/json, text/event-stream',
-        },
-        body,
-        duplex: 'half',
-      } as RequestInit);
-    const notJson = await send('{"jsonrpc":');
+    const notJson = await fetch(`${api.base}/mcp`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${access}`,
+        'Content-Type': 'application/json',
+        'Accept': 'application/json, text/event-stream',
+      },
+      body: '{"jsonrpc":',
+    });
     expect(notJson.status).toBe(400);
     expect(await notJson.json()).toMatchObject({ error: { code: -32700 } });
     // A batch past the transport's own limit is still refused by it
@@ -310,20 +352,13 @@ describe('signing in', () => {
     }));
     expect((await rawCall(access, batch)).status).toBe(400);
 
-    // Sent in pieces, without saying how much: refused once it's past the limit. Last, as
-    // an upload refused while it's still sending can take its connection with it
-    let sent = 0;
-    const big = new ReadableStream<Uint8Array>({
-      pull(controller) {
-        if (sent >= 5 * 1024 * 1024) return controller.close();
-        sent += 64 * 1024;
-        controller.enqueue(new Uint8Array(64 * 1024).fill(32));
-      },
-    });
-    const tooLarge = await send(big);
+    // Sent in pieces, without saying how much: refused one byte past the limit (4 MB),
+    // without waiting for the rest. Last, as an upload refused before it's finished can
+    // take its connection with it
+    const tooLarge = await unfinishedUpload(access, 4 * 1024 * 1024 + 1);
     expect(tooLarge.status).toBe(413);
-    expect(await tooLarge.json()).toMatchObject({ error: { message: 'Request body too large' } });
-  });
+    expect(tooLarge.data).toMatchObject({ error: { message: 'Request body too large' } });
+  }, 20_000);
 
   it('refuses a missing, made-up or revoked token, and a refreshed one works', async () => {
     const { access, refresh, clientId } = await grant(person('alice'), [READ]);
