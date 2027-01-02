@@ -12,6 +12,10 @@ For agents:
 - Never invent references, versions or dates.
 -->
 
+## 2027-01-02
+
+- Changed: grouping, sorting and hiding own expenses are in one Filter button over the items [#188]
+
 ## 2027-01-01
 
 - Added: hide own expenses, which nobody owes anything for, from the items and the summary [#187]
@@ -372,3 +376,4 @@ For agents:
 [#185]: https://github.com/BlueSky0322/splitfoolish-fork/pull/185
 [#186]: https://github.com/BlueSky0322/splitfoolish-fork/pull/186
 [#187]: https://github.com/BlueSky0322/splitfoolish-fork/pull/187
+[#188]: https://github.com/BlueSky0322/splitfoolish-fork/pull/188

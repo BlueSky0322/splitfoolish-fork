@@ -19,7 +19,7 @@ export const SearchButton = ({ search, size }: { search: ItemSearchState; size: 
   </ActionIcon>
 );
 
-/** The search itself, in place of the toolbar's grouping and sorting */
+/** The search itself, in place of the toolbar's filter */
 export function SearchField({ search }: { search: ItemSearchState }) {
   const { input } = search;
   useEffect(() => input.current?.focus(), [input]);

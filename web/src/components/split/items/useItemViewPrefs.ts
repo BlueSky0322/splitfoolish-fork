@@ -1,7 +1,6 @@
 import { DEFAULT_SETTINGS, ITEMS_GROUPS, type Settings } from '@shared/api';
 import { useProfile } from '../../../profile/ProfileContext';
 import type { GroupBy, SortDir, SortKey } from '../../../split/grouping';
-import { MOBILE_SORTS } from '../../../split/grouping';
 
 // How a split's items are shown (cards or a table, grouped, sorted), saved with the
 // account so every split and device shows them the same way
@@ -49,9 +48,5 @@ export function useItemViewPrefs() {
         : { sortKey: key, sortDir: FIRST_DIR[key] },
     );
 
-  // Phones choose from a short list of sorts
-  const shownSort =
-    MOBILE_SORTS.find((s) => s.key === prefs.sortKey && s.dir === prefs.sortDir) ?? MOBILE_SORTS[0];
-
-  return { prefs, setPref, sortBy, shownSort };
+  return { prefs, setPref, sortBy };
 }

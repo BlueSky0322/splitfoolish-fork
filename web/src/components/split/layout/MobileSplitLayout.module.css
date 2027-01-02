@@ -164,8 +164,3 @@
 .header[hidden] {
   display: none;
 }
-
-/* Lined up with the items' headings */
-.ownExpenses {
-  padding: 0 20px;
-}

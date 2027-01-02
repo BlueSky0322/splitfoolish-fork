@@ -822,8 +822,8 @@ describe('the split page', () => {
       }),
     );
     // An older item with none stored is grouped and charted as Other, never left out
-    await user.click(screen.getByRole('button', { name: 'By day' }));
-    await user.click(await screen.findByRole('menuitem', { name: 'By category' }));
+    await user.click(screen.getByRole('button', { name: 'Filter items' }));
+    await user.click(await screen.findByRole('button', { name: 'Category' }));
     // One group of Other holds all three items; nothing is "Uncategorised" anywhere
     const header = (await screen.findAllByText('Other')).find((el) =>
       el.parentElement?.textContent?.startsWith('OtherRM 136.00'),
@@ -963,15 +963,18 @@ describe('the split page', () => {
     const user = userEvent.setup();
     await screen.findByText('Taxi');
     const names = () => screen.getAllByText(/^(Dinner|Taxi)$/).map((el) => el.textContent);
-    await user.click(screen.getByRole('button', { name: /^Sort: / }));
-    await user.click(await screen.findByRole('menuitem', { name: 'Amount' }));
+    await user.click(screen.getByRole('button', { name: 'Filter items' }));
+    await user.click(await screen.findByRole('button', { name: 'Amount' }));
     await waitFor(() => expect(names()).toEqual(['Dinner', 'Taxi']));
-    await user.click(screen.getByRole('button', { name: 'Sort: Amount, Largest first' }));
-    await user.click(await screen.findByRole('menuitem', { name: 'Smallest first' }));
+    // The panel stays open, with the ways round that read right for an amount
+    expect(screen.getByRole('button', { name: 'Largest first', pressed: true })).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Smallest first' }));
     await waitFor(() => expect(names()).toEqual(['Taxi', 'Dinner']));
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Amount' })).toBeNull());
   });
 
-  test('on a phone, grouping and sorting items are picked from menus, and kept', async () => {
+  test('on a phone, grouping and sorting items are picked in one sheet, and kept', async () => {
     const server = fakeServer(
       splitDetail('trip', [
         item({ id: 'dinner', name: 'Dinner', cost: 90, createdAt: Date.UTC(2026, 9, 10, 12) }),
@@ -983,30 +986,23 @@ describe('the split page', () => {
     const user = userEvent.setup();
     await screen.findByText('Taxi');
     const names = () => screen.getAllByText(/^(Dinner|Taxi|Brunch)$/).map((el) => el.textContent);
-    const menuItems = async () =>
-      (await screen.findAllByRole('menuitem')).map((el) => el.textContent);
+    const choices = (group: string) =>
+      within(screen.getByRole('group', { name: group }))
+        .getAllByRole('button')
+        .map((el) => el.textContent);
+    const pick = (name: string) => user.click(screen.getByRole('button', { name }));
 
-    // Every grouping is listed, so No grouping is one tap, not three
-    await user.click(screen.getByRole('button', { name: 'Group items: By day' }));
-    expect(await menuItems()).toEqual([
-      'No grouping',
-      'By day',
-      'By week',
-      'By month',
-      'By payer',
-      'By category',
-    ]);
-    await user.click(screen.getByRole('menuitem', { name: 'No grouping' }));
-    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
-    expect(await screen.findByRole('button', { name: 'Group items: No grouping' })).toBeTruthy();
+    await pick('Filter items');
+    await screen.findByRole('dialog', { name: 'Filter items' });
+    expect(choices('Group by')).toEqual(['None', 'Day', 'Week', 'Month', 'Payer', 'Category']);
+    expect(choices('Sort by')).toEqual(['Date', 'Amount', 'Name', 'Payer']);
+    await pick('None');
+    expect(screen.getByRole('button', { name: 'None', pressed: true })).toBeTruthy();
     expect(names()).toEqual(['Brunch', 'Taxi', 'Dinner']);
 
-    // Straight from Newest to A to Z, past the sorts in between
-    await user.click(screen.getByRole('button', { name: 'Sort items: Newest' }));
-    expect(await menuItems()).toEqual(['Newest', 'Oldest', 'Largest', 'A–Z']);
-    await user.click(screen.getByRole('menuitem', { name: 'A–Z' }));
-    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
-    expect(await screen.findByRole('button', { name: 'Sort items: A–Z' })).toBeTruthy();
+    // Each sort starts its usual way round
+    await pick('Name');
+    expect(choices('Order')).toEqual(['A to Z', 'Z to A']);
     expect(names()).toEqual(['Brunch', 'Dinner', 'Taxi']);
     // Kept with the account, as on a computer
     await waitFor(() =>
@@ -1016,11 +1012,13 @@ describe('the split page', () => {
         itemsSortDir: 'asc',
       }),
     );
-
-    await user.click(screen.getByRole('button', { name: 'Sort items: A–Z' }));
-    await user.click(await screen.findByRole('menuitem', { name: 'Largest' }));
-    expect(await screen.findByRole('button', { name: 'Sort items: Largest' })).toBeTruthy();
+    await pick('Amount');
     expect(names()).toEqual(['Dinner', 'Taxi', 'Brunch']);
+
+    // Back puts the sheet away, and stays on the split
+    window.history.back();
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(window.location.search).toBe('?s=trip');
   });
 
   test('on a phone, an item duplicates from its own sheet, keeping its date', async () => {

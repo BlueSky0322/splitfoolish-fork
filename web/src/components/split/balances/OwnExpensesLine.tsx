@@ -1,5 +1,4 @@
 import { toCents } from '@shared/rates';
-import type { SplitItem } from '../../../split/state';
 import { formatMoney } from '../../../utils/money';
 import { plural } from '../../../utils/text';
 import { useSplitPage } from '../SplitPageContext';
@@ -7,12 +6,13 @@ import page from '../Split.module.css';
 import classes from './OwnExpensesLine.module.css';
 
 /**
- * "5 own expenses, RM 233.33  Hide": how many of these items people paid for only
- * themselves, and leaving them out of the items and the spending, or counting them again.
- * Nothing when there are none.
+ * "5 own expenses, RM 233.33  Hide", over the spending chart: how many items people paid
+ * for only themselves, and leaving them out of it and the items (as the items' filter
+ * does), or counting them again. Nothing when there are none.
  */
-const OwnExpensesLine = ({ items }: { items: SplitItem[] }) => {
+const OwnExpensesLine = () => {
   const { own, currency } = useSplitPage();
+  const { items } = own;
   if (items.length === 0) return null;
   const cents = items.reduce((sum, i) => sum + toCents(i.cost), 0);
   return (

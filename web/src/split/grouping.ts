@@ -16,15 +16,6 @@ export interface ItemGroup {
   day?: number;
 }
 
-export const GROUP_LABELS: Record<GroupBy, string> = {
-  none: 'No grouping',
-  day: 'By day',
-  week: 'By week',
-  month: 'By month',
-  payer: 'By payer',
-  category: 'By category',
-};
-
 /** The day a time falls on, as YYYY-MM-DD in local time */
 export const dayKey = (time: number) => {
   const d = new Date(time);
@@ -148,11 +139,3 @@ export function groupItems(
   }
   return [...groups.values()];
 }
-
-/** The sorts a phone's sort menu offers */
-export const MOBILE_SORTS: { key: SortKey; dir: SortDir; label: string }[] = [
-  { key: 'date', dir: 'desc', label: 'Newest' },
-  { key: 'date', dir: 'asc', label: 'Oldest' },
-  { key: 'amount', dir: 'desc', label: 'Largest' },
-  { key: 'name', dir: 'asc', label: 'A–Z' },
-];

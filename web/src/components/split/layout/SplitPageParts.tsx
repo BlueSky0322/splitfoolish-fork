@@ -41,8 +41,6 @@ export interface SplitPageParts {
   filterChip: ReactNode;
   /** Looking for some of the items, in the toolbar */
   search: ItemSearchState;
-  /** Own expenses among the items, and hiding or showing them */
-  ownExpenses: ReactNode;
   /** How many a search found, and what they come to */
   found: ReactNode;
   /** Folds every group into its card, or opens them all; null when there's nothing to */

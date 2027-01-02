@@ -152,7 +152,10 @@ it current.
   ([useItemSearch](../web/src/components/split/items/useItemSearch.ts), matching in
   [split/search-items.ts](../web/src/split/search-items.ts)) works on the split as loaded,
   so offline too, and looks inside folded groups. Picking several items only ever picks
-  ones on show: folding a group or searching lets go of those it hides. Own expenses
+  ones on show: folding a group or searching lets go of those it hides. Grouping, sorting
+  and hiding own expenses are behind one button
+  ([ItemFilter](../web/src/components/split/items/ItemFilter.tsx)), a panel on computers and
+  a sheet on phones, which says how many items are hidden. Own expenses
   (`isOwn` in [only-for.ts](../web/src/components/split/items/only-for.ts): paid by
   someone for only themselves) can be left out of the items, the Spending chart and what
   you paid and your share, all together and kept per split on the device
