@@ -1,4 +1,4 @@
-/* Own expenses, and hiding or showing them: over the items, and in the spending */
+/* Own expenses, and hiding or showing them, over the spending chart */
 .line {
   display: flex;
   align-items: center;

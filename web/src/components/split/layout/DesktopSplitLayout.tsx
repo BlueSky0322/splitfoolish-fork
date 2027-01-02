@@ -1,23 +1,19 @@
-import { ActionIcon, Button, Menu, Title, Tooltip, UnstyledButton } from '@mantine/core';
+import { ActionIcon, Button, Title, Tooltip, UnstyledButton } from '@mantine/core';
 import {
   ArrowsLeftRight,
-  CaretDown,
   CheckSquare,
   DotsThreeOutline,
   Plus,
   ShareNetwork,
-  SortAscending,
-  SortDescending,
-  StackSimple,
 } from '@phosphor-icons/react';
 import { useHotkeys } from '@mantine/hooks';
 import { useState } from 'react';
-import { GROUP_LABELS, type SortDir, type SortKey } from '../../../split/grouping';
 import { useSplitState } from '../../../split/SplitStateContext';
 import { currencySymbol } from '../../../utils/money';
 import ErrorBoundary from '../../ui/ErrorBoundary';
 import Key from '../../ui/Key';
 import { CollapseAllButton } from '../items/CollapseAllButton';
+import ItemFilter from '../items/ItemFilter';
 import { SearchButton, SearchField } from '../items/ItemSearch';
 import { DesktopSelectionBar } from '../items/ItemSelection';
 import SplitAvatar from '../../common/SplitAvatar';
@@ -31,7 +27,6 @@ import {
   SplitMoreMenu,
   SplitNotices,
 } from './SplitPageParts';
-import { GROUP_ORDER, useItemViewPrefs } from '../items/useItemViewPrefs';
 import Skeleton from '../../ui/Skeleton';
 import { TitleSkeleton, ToolbarSkeleton } from './SplitSkeletons';
 import classes from '../Split.module.css';
@@ -39,21 +34,6 @@ import { isReceipt } from '../../../split/photo-days';
 import { PersonNames } from '../PersonAvatar';
 import { canChangePeople } from '@shared/rules';
 import DesktopPhotos from '../photos/DesktopPhotos';
-
-const SORT_LABELS: Record<SortKey, string> = {
-  date: 'Date',
-  amount: 'Amount',
-  name: 'Item',
-  payer: 'Paid by',
-};
-
-/** Each way round, as it reads for that sort: "Newest first", "A to Z" */
-const DIRECTION_LABELS: Record<SortKey, Record<SortDir, string>> = {
-  date: { desc: 'Newest first', asc: 'Oldest first' },
-  amount: { desc: 'Largest first', asc: 'Smallest first' },
-  name: { asc: 'A to Z', desc: 'Z to A' },
-  payer: { asc: 'A to Z', desc: 'Z to A' },
-};
 
 type DesktopTab = 'items' | 'photos';
 
@@ -74,7 +54,6 @@ const DesktopSplitLayout = ({
 }) => {
   const { splitId, myEmail, meta, status, currency, pictureVersion, openDialog } = useSplitPage();
   const { state } = useSplitState();
-  const { prefs, setPref, sortBy } = useItemViewPrefs();
   const loaded = meta != null;
   const loading = !loaded && status === 'loading';
   const hasPeople = state.people.length > 0;
@@ -297,84 +276,7 @@ const DesktopSplitLayout = ({
                 <SearchField search={parts.search} />
               ) : (
                 <>
-                  <Menu
-                    position="bottom-start"
-                    withinPortal
-                  >
-                    <Menu.Target>
-                      <Button
-                        variant="subtle"
-                        color="gray"
-                        leftSection={<StackSimple size={16} />}
-                        rightSection={<CaretDown size={12} />}
-                      >
-                        {GROUP_LABELS[prefs.groupBy]}
-                      </Button>
-                    </Menu.Target>
-                    <Menu.Dropdown>
-                      {GROUP_ORDER.map((g) => (
-                        <Menu.Item
-                          key={g}
-                          onClick={() => setPref({ groupBy: g })}
-                          color={g === prefs.groupBy ? 'accent' : undefined}
-                        >
-                          {GROUP_LABELS[g]}
-                        </Menu.Item>
-                      ))}
-                    </Menu.Dropdown>
-                  </Menu>
-                  <Menu
-                    position="bottom-start"
-                    withinPortal
-                  >
-                    <Menu.Target>
-                      <Button
-                        variant="subtle"
-                        color="gray"
-                        leftSection={
-                          prefs.sortDir === 'asc' ? (
-                            <SortAscending size={16} />
-                          ) : (
-                            <SortDescending size={16} />
-                          )
-                        }
-                        rightSection={<CaretDown size={12} />}
-                        aria-label={`Sort: ${SORT_LABELS[prefs.sortKey]}, ${DIRECTION_LABELS[prefs.sortKey][prefs.sortDir]}`}
-                      >
-                        {SORT_LABELS[prefs.sortKey]}
-                      </Button>
-                    </Menu.Target>
-                    <Menu.Dropdown>
-                      <Menu.Label>Sort by</Menu.Label>
-                      {(Object.keys(SORT_LABELS) as SortKey[]).map((key) => (
-                        <Menu.Item
-                          key={key}
-                          // The one already chosen keeps its direction; another starts its usual way
-                          onClick={() => key !== prefs.sortKey && sortBy(key)}
-                          color={key === prefs.sortKey ? 'accent' : undefined}
-                        >
-                          {SORT_LABELS[key]}
-                        </Menu.Item>
-                      ))}
-                      <Menu.Divider />
-                      {(['desc', 'asc'] as SortDir[]).map((dir) => (
-                        <Menu.Item
-                          key={dir}
-                          leftSection={
-                            dir === 'asc' ? (
-                              <SortAscending size={14} />
-                            ) : (
-                              <SortDescending size={14} />
-                            )
-                          }
-                          onClick={() => setPref({ sortDir: dir })}
-                          color={dir === prefs.sortDir ? 'accent' : undefined}
-                        >
-                          {DIRECTION_LABELS[prefs.sortKey][dir]}
-                        </Menu.Item>
-                      ))}
-                    </Menu.Dropdown>
-                  </Menu>
+                  <ItemFilter />
                   {parts.filterChip}
                   <span className={classes.toolbarSpacer} />
                 </>
@@ -414,7 +316,6 @@ const DesktopSplitLayout = ({
           )}
 
           {onItems && parts.search.open && parts.filterChip}
-          {onItems && parts.ownExpenses}
           {onItems && parts.found}
           {onItems && (
             <ErrorBoundary fallback={<div>Something went wrong showing the items.</div>}>

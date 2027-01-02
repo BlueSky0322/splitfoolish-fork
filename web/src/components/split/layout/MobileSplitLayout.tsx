@@ -5,8 +5,6 @@ import {
   CaretRight,
   DotsThreeVertical,
   ShareNetwork,
-  SortDescending,
-  StackSimple,
 } from '@phosphor-icons/react';
 import {
   type CSSProperties,
@@ -20,7 +18,6 @@ import { useBackDismiss } from '../../../hooks/useBackDismiss';
 import { useIsMobile } from '../../../hooks/useBreakpoints';
 import { navigate } from '../../../hooks/useRoute';
 import { otherCurrencyCount } from '../../../split/derive';
-import { GROUP_LABELS, type GroupBy, MOBILE_SORTS } from '../../../split/grouping';
 import { useSplitState } from '../../../split/SplitStateContext';
 import { formatAmount } from '../../../utils/money';
 import SplitAvatar from '../../common/SplitAvatar';
@@ -31,11 +28,10 @@ import { ToolbarSkeleton } from './SplitSkeletons';
 import Fab from '../../ui/Fab';
 import { BalanceHero } from '../balances/BalancePanel';
 import { CollapseAllButton } from '../items/CollapseAllButton';
+import ItemFilter from '../items/ItemFilter';
 import { SearchButton, SearchField } from '../items/ItemSearch';
 import { MobileSelectionBar } from '../items/ItemSelection';
-import { GROUP_ORDER, useItemViewPrefs } from '../items/useItemViewPrefs';
 import PhotosTab from '../photos/PhotosTab';
-import PillMenu from '../PillMenu';
 import { usePhotoSelection } from '../photos/usePhotoSelection';
 import { useSplitPage } from '../SplitPageContext';
 import { SaveStatus, type SelectionUi, type SplitPageParts, SplitNotices } from './SplitPageParts';
@@ -102,7 +98,6 @@ const MobileSplitLayout = ({
 }) => {
   const { splitId, myEmail, meta, status, currency, pictureVersion, openDialog } = useSplitPage();
   const { state } = useSplitState();
-  const { prefs, setPref, shownSort } = useItemViewPrefs();
   const isMobile = useIsMobile();
   const [tab, setTab] = useState<SplitTab>('items');
   const at = TABS.findIndex((x) => x.key === tab);
@@ -347,28 +342,7 @@ const MobileSplitLayout = ({
                       <SearchField search={parts.search} />
                     ) : (
                       <>
-                        <PillMenu
-                          title="Group by"
-                          label={`Group items: ${GROUP_LABELS[prefs.groupBy]}`}
-                          icon={<StackSimple size={14} />}
-                          options={GROUP_ORDER.map((g) => ({ key: g, label: GROUP_LABELS[g] }))}
-                          value={prefs.groupBy}
-                          onChange={(g) => void setPref({ groupBy: g as GroupBy })}
-                        />
-                        <PillMenu
-                          title="Sort by"
-                          label={`Sort items: ${shownSort.label}`}
-                          icon={<SortDescending size={14} />}
-                          options={MOBILE_SORTS.map((o) => ({
-                            key: `${o.key} ${o.dir}`,
-                            label: o.label,
-                          }))}
-                          value={`${shownSort.key} ${shownSort.dir}`}
-                          onChange={(key) => {
-                            const o = MOBILE_SORTS.find((s) => `${s.key} ${s.dir}` === key)!;
-                            void setPref({ sortKey: o.key, sortDir: o.dir });
-                          }}
-                        />
+                        <ItemFilter />
                         <span className={page.toolbarSpacer} />
                         <div className={page.toolbarActions}>
                           {parts.collapseAll && (
@@ -389,9 +363,6 @@ const MobileSplitLayout = ({
                 )}
                 {meta == null && status === 'loading' && <ToolbarSkeleton />}
                 {parts.filterChip}
-                {parts.ownExpenses && (
-                  <div className={classes.ownExpenses}>{parts.ownExpenses}</div>
-                )}
                 {parts.found}
                 <ErrorBoundary fallback={<div>Something went wrong showing the items.</div>}>
                   {parts.list}

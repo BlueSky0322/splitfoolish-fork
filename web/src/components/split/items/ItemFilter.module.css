@@ -1,0 +1,64 @@
+/* How the items are grouped, sorted and filtered: a panel under its button, a sheet on phones */
+.panel {
+  padding: 16px;
+}
+
+/* The button, while it hides something */
+.hiding,
+.hiding:hover {
+  color: var(--sf-accent);
+}
+
+.options {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.choice {
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  color: var(--sf-text);
+  background: var(--sf-hover);
+}
+
+.choice:hover {
+  background: var(--sf-tag);
+}
+
+.choice[aria-pressed='true'] {
+  color: var(--sf-accent);
+  background: var(--sf-accent-tint);
+}
+
+.own {
+  padding-top: 16px;
+  border-top: 1px solid var(--sf-divider);
+}
+
+/* The switch at the end of the row, its words taking the rest */
+.own :global(.mantine-Switch-body) {
+  justify-content: space-between;
+}
+
+@media (max-width: 767px) {
+  .choice {
+    height: 38px;
+    padding: 0 16px;
+    font-size: 14px;
+  }
+}

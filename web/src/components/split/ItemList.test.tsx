@@ -100,8 +100,13 @@ describe.each(['desktop', 'phone'] as const)('own expenses on a %s', (size) => {
     await screen.findByText('Dinner');
     return { server, user };
   };
-  const toggle = (name: 'Hide' | 'Show') =>
-    screen.getAllByRole('button', { name: `${name} own expenses` })[0];
+  /** Switches them off or back on in the filter, and puts it away */
+  const toggle = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.click(screen.getByRole('button', { name: /^Filter items/ }));
+    await user.click(await screen.findByRole('switch', { name: /^Hide own expenses/ }));
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('switch')).toBeNull());
+  };
   /** What the spending says it comes to, over how many items */
   const spent = async (user: ReturnType<typeof userEvent.setup>) => {
     if (size === 'phone') {
@@ -115,30 +120,41 @@ describe.each(['desktop', 'phone'] as const)('own expenses on a %s', (size) => {
   test('can be left out of the items, and are remembered as left out', async () => {
     const { server, user } = await start();
     expect(shown()).toContain('Snacks');
-    expect(screen.getAllByText('1 own expense, RM 15.00')).toBeTruthy();
-    await user.click(toggle('Hide'));
+    await toggle(user);
     expect(shown()).toEqual(['Dinner', 'Taxi', 'Lunch']);
-    expect(screen.getAllByText('1 own expense hidden, RM 15.00')).toBeTruthy();
+    // The button says so, so a shorter list is no surprise
+    expect(screen.getByRole('button', { name: 'Filter items, 1 hidden' })).toBeTruthy();
 
     cleanup();
     renderApp(server, '/?s=trip', { size });
     await screen.findByText('Dinner');
     expect(shown()).toEqual(['Dinner', 'Taxi', 'Lunch']);
-    await user.click(toggle('Show'));
+    await toggle(user);
     expect(shown()).toContain('Snacks');
+    expect(screen.getByRole('button', { name: 'Filter items' })).toBeTruthy();
   });
 
-  test('are left out of the spending with them', async () => {
+  test('are left out of the spending with them, and can be shown again from there', async () => {
     const { user } = await start();
-    await user.click(toggle('Hide'));
+    await toggle(user);
     expect(await spent(user)).toBe('130.00MYR · 3 items');
-    await user.click(toggle('Show'));
+    expect(screen.getByText('1 own expense hidden, RM 15.00')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Show own expenses' }));
     expect(screen.getByText('145.00')).toBeTruthy();
+  });
+
+  test('a search counts the hidden ones it leaves out', async () => {
+    const { user } = await start();
+    await toggle(user);
+    await user.click(screen.getByRole('button', { name: 'Search items' }));
+    await user.keyboard('food');
+    expect(shown()).toEqual(['Dinner', 'Lunch']);
+    expect(screen.getByText('2 items, RM 100.00, and 1 own expense hidden')).toBeTruthy();
   });
 
   test('a search for a hidden one says so, and shows it', async () => {
     const { user } = await start();
-    await user.click(toggle('Hide'));
+    await toggle(user);
     await user.click(screen.getByRole('button', { name: 'Search items' }));
     await user.keyboard('snacks');
     expect(shown()).toEqual([]);
@@ -160,14 +176,17 @@ test('hiding own expenses takes yours off what you paid and your share, not your
   await screen.findByText('You paid');
   const owed = stat("You're owed");
   expect([stat('You paid'), stat('Your share')]).toEqual(['RM 95.00', 'RM 55.00']);
-  await user.click(screen.getAllByRole('button', { name: 'Hide own expenses' })[0]);
+  await user.click(screen.getByRole('button', { name: 'Hide own expenses' }));
   expect([stat('You paid'), stat('Your share')]).toEqual(['RM 80.00', 'RM 40.00']);
   expect(stat("You're owed")).toBe(owed);
 });
 
 test('a split without own expenses has nothing to hide', async () => {
-  await open();
+  const { user } = await open();
   expect(screen.queryByRole('button', { name: /own expenses/ })).toBeNull();
+  await user.click(screen.getByRole('button', { name: 'Filter items' }));
+  await screen.findByRole('group', { name: 'Group by' });
+  expect(screen.queryByRole('switch')).toBeNull();
 });
 
 describe('folding days', () => {

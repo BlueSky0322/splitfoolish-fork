@@ -20,7 +20,7 @@ import { categoryLabel } from '../../../split/categories';
 import { formatAmount, formatMoney } from '../../../utils/money';
 import { plural } from '../../../utils/text';
 import { isOwn } from '../items/only-for';
-import OwnExpensesLine from '../items/OwnExpensesLine';
+import OwnExpensesLine from './OwnExpensesLine';
 import { usePersonColors } from '../person-colors-context';
 import { useSplitPage } from '../SplitPageContext';
 import { RING_INNER, RING_OUTER, RING_SIZE, arcsOf, categoryColor, sector } from './ring';
@@ -210,7 +210,7 @@ const Spending = () => {
         onChange={(v) => change(v as View)}
         aria-label="Spending by"
       />
-      <OwnExpensesLine items={own.items} />
+      <OwnExpensesLine />
       <div className={classes.chart}>
         <div className={classes.ringWrap}>
           <svg

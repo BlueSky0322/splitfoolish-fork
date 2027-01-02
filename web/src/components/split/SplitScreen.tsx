@@ -25,7 +25,6 @@ import { ItemCards, ItemTable } from './items/ItemViews';
 import { useItemSearch } from './items/useItemSearch';
 import { useCollapsedGroups } from './items/useCollapsedGroups';
 import { useOwnExpenses } from './items/useOwnExpenses';
-import OwnExpensesLine from './items/OwnExpensesLine';
 import { isOwn } from './items/only-for';
 import MobileSplitLayout from './layout/MobileSplitLayout';
 import PaymentsPage from './payments/PaymentsPage';
@@ -347,7 +346,6 @@ const SplitScreen = ({
     viewToggle,
     filterChip,
     search,
-    ownExpenses: !loading && ownMatches.length > 0 && <OwnExpensesLine items={ownMatches} />,
     found: search.active && foundItems.length > 0 && (
       <p
         className={classes.found}
@@ -358,6 +356,9 @@ const SplitScreen = ({
           groups.reduce((sum, g) => sum + g.subtotalCents, 0),
           currency,
         )}
+        {own.hidden &&
+          ownMatches.length > 0 &&
+          `, and ${plural(ownMatches.length, 'own expense')} hidden`}
       </p>
     ),
     collapseAll:

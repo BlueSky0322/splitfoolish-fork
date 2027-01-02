@@ -140,15 +140,12 @@ export const ItemsSkeleton = ({ mobile }: { mobile: boolean }) => (
 /** Grouping, sorting and the view toggle above the items */
 export const ToolbarSkeleton = () => (
   <div className={page.toolbar}>
-    {[84, 84].map((width, i) => (
-      <Skeleton
-        key={i}
-        width={width}
-        height={30}
-        radius={15}
-        style={{ margin: '2px 0' }}
-      />
-    ))}
+    <Skeleton
+      width={84}
+      height={30}
+      radius={15}
+      style={{ margin: '2px 0' }}
+    />
     <span className="flex-1" />
     <Skeleton
       width={64}
